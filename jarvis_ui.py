@@ -206,59 +206,19 @@ def voice_worker(loop: VoiceLoop, app: App, bus: EventBus):
             bus.publish("state", state="idle")
 
 
-def main():
-    cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
-    ucfg = cfg.get("ui") or {}
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--port", type=int, default=ucfg.get("port", 8090))
-    ap.add_argument("--ventana", action="store_true", default=ucfg.get("window", False),
-                    help="ventana propia con pywebview en vez del navegador")
-    ap.add_argument("--no-abrir", action="store_true", help="no abre el navegador (entra tú a la dirección)")
-    ap.add_argument("--sin-micro", action="store_true", help="empieza con el micrófono silenciado")
-    ap.add_argument("--model", help="sobrescribe llm.model")
-    ap.add_argument("--stt-model", help="tiny/base/small (sobrescribe stt.model)")
-    ap.add_argument("--mic", type=int, help="índice del micrófono (python listen.py --list-mics)")
-    ap.add_argument("--threshold", type=float, help="umbral de voz (RMS); por defecto se calibra")
-    ap.add_argument("--sin-voz", action="store_true")
-    ap.add_argument("--sin-memoria", action="store_true")
-    ap.add_argument("--sin-herramientas", action="store_true")
-    args = ap.parse_args()
+def session(cfg: dict, args, app: App, bus: EventBus) -> None:
+    """Todo lo que toca SQLite (memoria, registro de herramientas) vive en ESTE hilo: carga, bucle y cierre.
 
-    bus = EventBus()
-    app = App(bus, mic_on=not args.sin_micro and ucfg.get("mic_on_start", True))
-    args.on_audio = app.on_audio
-
-    # La web abre primero: así ves a JARVIS "despertar" mientras cargan los modelos.
-    try:
-        srv = make_server(bus, app, port=args.port)
-    except OSError as e:
-        sys.exit(f"No pude abrir el puerto {args.port} ({e}). ¿Ya hay otro jarvis_ui.py abierto? Usa --port.")
-    serve_in_thread(srv)
-    url = f"http://127.0.0.1:{args.port}/"
-    print(f"Interfaz en {url}")
-    bus.publish("state", state="loading")
-    bus.publish("status", model=(args.model or cfg["llm"]["model"]), voice=False, memory=False, tools=0,
-                mic=app.mic_on, loading=True)
-
-    window = None
-    if args.ventana:
-        try:
-            import webview  # pywebview
-            window = webview
-        except ImportError:
-            print("Falta pywebview (pip install pywebview); abro el navegador.")
-    if window is None and not args.no_abrir:
-        webbrowser.open(url)
-
+    sqlite3 no permite usar una conexión desde otro hilo distinto al que la creó.
+    """
     try:
         parts = load_all(cfg, args)
-    except (LLMError, STTError) as e:
-        bus.publish("turn", kind="error", error=str(e))
-        shutdown(srv)
-        sys.exit(f"\nError: {e}")
     except Exception as e:
-        shutdown(srv)
-        sys.exit(f"\nError: {e}")
+        print(f"\nError: {e}")
+        bus.publish("turn", kind="error", error=str(e))
+        app.failed = str(e)
+        app.closing.set()
+        return
 
     stt_cfg = parts["stt_cfg"]
     mic = args.mic if args.mic is not None else stt_cfg.get("device_index")
@@ -302,14 +262,75 @@ def main():
     bus.publish("state", state="idle")
     print('JARVIS en línea. Habla o escribe en la web ("salir" termina).')
 
-    worker = threading.Thread(target=voice_worker, args=(loop, app, bus), daemon=True, name="voice-loop")
+    try:
+        voice_worker(loop, app, bus)
+    finally:
+        if speaker:
+            speaker.close()
+        if parts["memory"]:
+            bus.publish("state", state="saving")
+            print("\nGuardando la memoria...", end=" ", flush=True)
+            try:
+                res = parts["memory"].close_session(parts["llm"])
+                print(f"{res['nuevos']} hechos nuevos, {res['actualizados']} actualizados." if res else "listo.")
+            except Exception as e:
+                print(f"no se pudo ({e})")
+        bus.publish("bye")
+
+
+def main():
+    cfg = yaml.safe_load((ROOT / "config.yaml").read_text(encoding="utf-8"))
+    ucfg = cfg.get("ui") or {}
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--port", type=int, default=ucfg.get("port", 8090))
+    ap.add_argument("--ventana", action="store_true", default=ucfg.get("window", False),
+                    help="ventana propia con pywebview en vez del navegador")
+    ap.add_argument("--no-abrir", action="store_true", help="no abre el navegador (entra tú a la dirección)")
+    ap.add_argument("--sin-micro", action="store_true", help="empieza con el micrófono silenciado")
+    ap.add_argument("--model", help="sobrescribe llm.model")
+    ap.add_argument("--stt-model", help="tiny/base/small (sobrescribe stt.model)")
+    ap.add_argument("--mic", type=int, help="índice del micrófono (python listen.py --list-mics)")
+    ap.add_argument("--threshold", type=float, help="umbral de voz (RMS); por defecto se calibra")
+    ap.add_argument("--sin-voz", action="store_true")
+    ap.add_argument("--sin-memoria", action="store_true")
+    ap.add_argument("--sin-herramientas", action="store_true")
+    args = ap.parse_args()
+
+    bus = EventBus()
+    app = App(bus, mic_on=not args.sin_micro and ucfg.get("mic_on_start", True))
+    app.failed = None
+    args.on_audio = app.on_audio
+
+    # La web abre primero: así ves a JARVIS "despertar" mientras cargan los modelos.
+    try:
+        srv = make_server(bus, app, port=args.port)
+    except OSError as e:
+        sys.exit(f"No pude abrir el puerto {args.port} ({e}). ¿Ya hay otro jarvis_ui.py abierto? Usa --port.")
+    serve_in_thread(srv)
+    url = f"http://127.0.0.1:{args.port}/"
+    print(f"Interfaz en {url}")
+    bus.publish("state", state="loading")
+    bus.publish("status", model=(args.model or cfg["llm"]["model"]), voice=False, memory=False, tools=0,
+                mic=app.mic_on, loading=True)
+
+    window = None
+    if args.ventana:
+        try:
+            import webview  # pywebview
+            window = webview
+        except ImportError:
+            print("Falta pywebview (pip install pywebview); abro el navegador.")
+    if window is None and not args.no_abrir:
+        webbrowser.open(url)
+
+    worker = threading.Thread(target=session, args=(cfg, args, app, bus), daemon=True, name="jarvis-session")
     worker.start()
 
     try:
         if window is not None:
             win = window.create_window("JARVIS", url, width=1400, height=900, min_size=(900, 640),
                                        background_color="#04080e")
-            threading.Thread(target=lambda: (app.closing.wait(), win.destroy()), daemon=True).start()
+            threading.Thread(target=lambda: (app.closing.wait(), worker.join(90), win.destroy()), daemon=True).start()
             window.start()          # bloquea hasta que cierras la ventana
             app.closing.set()
         else:
@@ -318,17 +339,11 @@ def main():
     except KeyboardInterrupt:
         app.closing.set()
 
-    worker.join(timeout=10)
-    if speaker:
-        speaker.close()
-    if parts["memory"]:
-        bus.publish("state", state="saving")
-        print("\nGuardando la memoria...", end=" ", flush=True)
-        res = parts["memory"].close_session(parts["llm"])
-        print(f"{res['nuevos']} hechos nuevos, {res['actualizados']} actualizados." if res else "listo.")
-    bus.publish("bye")
-    time.sleep(0.3)   # que la web reciba el "bye"
+    worker.join(timeout=90)         # el hilo guarda la memoria (el LLM resume la sesión: unos segundos)
+    time.sleep(0.3)                 # que la web reciba el "bye"
     shutdown(srv)
+    if app.failed:
+        sys.exit(1)
     print("\nHasta luego, Dario.")
 
 

@@ -36,13 +36,20 @@ Cada módulo expone una interfaz fija, así se puede cambiar un modelo sin recon
 - [x] 3. Oído (STT)
 - [x] 4. Conversación por voz
 - [x] 5. Memoria persistente
-- [ ] 6. Herramientas
-- [ ] 7. Interfaz futurista
+- [x] 6. Herramientas
+- [x] 7. Interfaz futurista
 - [ ] 8. Pulido offline
 
 ## Estado
 
-Fases 0 a 4 completadas: cerebro (qwen3:8b vía Ollama), voz (Kokoro clonada, `chat.py --voz`) y oído (faster-whisper small en CPU, `python listen.py`). Conversación por voz completa con `python voice_chat.py --debug` (docs/fase4.md). Fase 5 completada: memoria persistente con SQLite y vectores (bge-m3 en CPU), ver docs/fase5.md. Fase 6 en beta: herramientas de UniGym por voz (docs/fase6.md). Fase 7 en curso: interfaz web que se mueve con la voz, `python jarvis_ui.py` (docs/fase7.md).
+Fases 0 a 7 completadas.
+
+- **Cerebro, voz y oído** (fases 1 a 4): qwen3:8b vía Ollama, voz clonada con Kokoro y faster-whisper small en CPU. Conversación por voz con `python voice_chat.py --debug`.
+- **Memoria** (fase 5): SQLite con vectores (bge-m3 en CPU), ver docs/fase5.md.
+- **Herramientas** (fase 6): UniGym por voz y texto (18 herramientas) y la rutina "estoy en casa", ver docs/fase6.md.
+- **Interfaz** (fase 7): web local con un orbe que se mueve con la voz real, `python jarvis_ui.py`, ver docs/fase7.md.
+
+Siguiente: Fase 8 (pulido offline).
 
 ## Uso rápido
 
