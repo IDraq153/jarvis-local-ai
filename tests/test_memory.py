@@ -51,11 +51,22 @@ class Base(unittest.TestCase):
         self.path = Path(self.tmp.name) / "m.db"
         self.warnings = []
         self.now = 1_000_000.0
+        self._stores = []
         self.mem = self.make()
         self.addCleanup(self.tmp.cleanup)
+        self.addCleanup(self._close_stores)      # se ejecuta ANTES de borrar la carpeta: en Windows no se borra una base abierta
+
+    def _close_stores(self):
+        for st in self._stores:
+            try:
+                st.close()
+            except Exception:
+                pass
 
     def make(self, embedder=None, cfg=None):
-        m = Memory(MemoryStore(self.path), embedder or FakeEmbedder(), cfg or MemoryConfig(min_fact_score=0.3,
+        store = MemoryStore(self.path)
+        self._stores.append(store)
+        m = Memory(store, embedder or FakeEmbedder(), cfg or MemoryConfig(min_fact_score=0.3,
                    min_episode_score=0.3), clock=lambda: self.now, warn=self.warnings.append)
         m.start_session()
         return m
@@ -224,6 +235,7 @@ class TestPinned(Base):
         db.commit(); db.close()
         self.mem.store.close()
         store = MemoryStore(self.path)
+        self.addCleanup(store.close)             # Windows no borra una base abierta
         self.assertEqual([f.text for f in store.pinned_facts()], ["Dario quiere que lo llamen Tony"])
 
     def test_name_parse(self):

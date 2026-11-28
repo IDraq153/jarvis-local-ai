@@ -64,10 +64,11 @@ def main():
             t0 = time.time()
             tts_cfg = dict(cfg["tts"])
             min_chars = tts_cfg.pop("min_chars", 25)
+            expressive = tts_cfg.pop("expressive", False)
             voice = load_tts(tts_cfg)
             voice.load()
             list(voice.stream("Listo."))  # calentamiento
-            speaker = Speaker(voice, min_chars=min_chars)
+            speaker = Speaker(voice, min_chars=min_chars, expressive=expressive)
             print(f"lista ({time.time() - t0:.1f} s)")
             used, total = gpu.vram_used_mb(), gpu.vram_total_mb()
             if used is not None and total:

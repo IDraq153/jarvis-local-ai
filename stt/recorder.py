@@ -109,8 +109,13 @@ def _grab(seconds: float, device: int | None) -> list[np.ndarray]:
 
 
 def record_utterance(device: int | None = None, threshold: float = 0.015, silence_ms: int = 800,
-                     max_seconds: float = 20.0, wait_seconds: float | None = None) -> np.ndarray:
-    """Espera a que hables y devuelve tu frase (float32, 16 kHz). Vacío si no hubo voz."""
+                     max_seconds: float = 20.0, wait_seconds: float | None = None,
+                     on_frame=None, should_stop=None) -> np.ndarray:
+    """Espera a que hables y devuelve tu frase (float32, 16 kHz). Vacío si no hubo voz.
+
+    on_frame(trama): cada 30 ms (la interfaz dibuja tu volumen). should_stop(): si devuelve True se deja de
+    escuchar y se devuelve vacío (p. ej. escribiste en la web o silenciaste el micro).
+    """
     try:
         import sounddevice as sd
     except ImportError as e:
@@ -130,6 +135,10 @@ def record_utterance(device: int | None = None, threshold: float = 0.015, silenc
                     frame = q.get(timeout=0.5)
                 except queue.Empty:
                     raise STTError("El micrófono no entrega audio.")
+                if on_frame is not None:
+                    on_frame(frame)
+                if should_stop is not None and should_stop():
+                    return np.zeros(0, dtype=np.float32)
                 if ep.feed(frame):
                     break
                 if wait_seconds is not None and not ep.started and time.monotonic() - t0 > wait_seconds:

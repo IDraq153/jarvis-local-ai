@@ -130,7 +130,27 @@ def speak_decimals(text: str) -> str:
     return _DECIMAL.sub(one, text)
 
 
-def clean_for_speech(text: str) -> str:
+_CHEERY = re.compile(r"^(?:listo|hecho|perfecto|genial|excelente|claro|vamos|bien hecho|de nada|con gusto|ya esta|ya quedo|"
+                     r"hola|buenos dias|buenas tardes|buenas noches|bienvenido|estupendo|fantastico|buen trabajo|animo)\b")
+_END_DOT = re.compile(r"\.(\s*)$")
+
+
+def brighten(text: str) -> str:
+    """Más energía al hablar: Kokoro no tiene control de emoción, pero sube el ánimo con «!» en las frases cortas alegres.
+
+    Solo frases cortas que EMPIEZAN con una palabra positiva («Listo, tarea agregada.» -> «Listo, tarea agregada!»).
+    No toca preguntas, frases largas ni nada que no sea claramente una buena noticia o un saludo."""
+    from memory.text import strip_accents
+    parts = re.split(r"(?<=[.!?])\s+", text.strip())
+    out = []
+    for part in parts:
+        if len(part) <= 70 and _CHEERY.match(strip_accents(part).lower()) and _END_DOT.search(part):
+            part = _END_DOT.sub(lambda m: "!" + m.group(1), part)
+        out.append(part)
+    return " ".join(out)
+
+
+def clean_for_speech(text: str, expressive: bool = False) -> str:
     """Quita lo que no se debe leer en voz alta (markdown, bloques de código, emojis) y dice las horas en palabras."""
     text = speak_times(text)
     text = speak_decimals(text)
@@ -138,7 +158,8 @@ def clean_for_speech(text: str) -> str:
     text = _EMOJI.sub("", text)
     text = re.sub(r"(?m)^\s*(?:[-•*]|\d+[.)])\s+", "", text)   # viñetas y listas numeradas no se leen
     text = _MARKDOWN.sub("", text)
-    return re.sub(r"\s+", " ", text).strip()
+    text = re.sub(r"\s+", " ", text).strip()
+    return brighten(text) if expressive else text
 
 
 class SentenceBuffer:

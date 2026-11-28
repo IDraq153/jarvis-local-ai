@@ -42,4 +42,8 @@ Cada módulo expone una interfaz fija, así se puede cambiar un modelo sin recon
 
 ## Estado
 
-Fases 0 a 4 completadas: cerebro (qwen3:8b vía Ollama), voz (Kokoro clonada, `chat.py --voz`) y oído (faster-whisper small en CPU, `python listen.py`). Conversación por voz completa con `python voice_chat.py --debug` (docs/fase4.md). Fase 5 completada: memoria persistente con SQLite y vectores (bge-m3 en CPU), ver docs/fase5.md. Siguiente: Fase 6 (herramientas).
+Fases 0 a 4 completadas: cerebro (qwen3:8b vía Ollama), voz (Kokoro clonada, `chat.py --voz`) y oído (faster-whisper small en CPU, `python listen.py`). Conversación por voz completa con `python voice_chat.py --debug` (docs/fase4.md). Fase 5 completada: memoria persistente con SQLite y vectores (bge-m3 en CPU), ver docs/fase5.md. Fase 6 en beta: herramientas de UniGym por voz (docs/fase6.md). Fase 7 en curso: interfaz web que se mueve con la voz, `python jarvis_ui.py` (docs/fase7.md).
+
+## Uso rápido
+
+`jarvis.bat` (doble clic) abre un menú con todos los comandos. Desde la terminal: `jarvis todo` (UniGym + interfaz), `jarvis ui`, `jarvis voz`, `jarvis chat`, `jarvis test`, `jarvis ayuda`. No hace falta activar el venv y abre Ollama si está cerrado.

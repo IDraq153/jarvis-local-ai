@@ -44,11 +44,14 @@ class SoundDeviceSink:
 
 
 class Speaker:
-    def __init__(self, backend: TTSBackend, sink=None, on_first_audio=None, min_chars: int = 25):
+    def __init__(self, backend: TTSBackend, sink=None, on_first_audio=None, min_chars: int = 25, on_audio=None,
+                 expressive: bool = False):
         self.backend = backend
         self._sink = sink or SoundDeviceSink()
         self._on_first_audio = on_first_audio
+        self._on_audio = on_audio      # callback(Audio) justo antes de sonar cada trozo (la interfaz mueve el orbe)
         self._min_chars = min_chars
+        self._expressive = expressive  # tts.expressive: «!» en frases cortas alegres (más ánimo en la voz)
         self._buf = SentenceBuffer(min_chars)
         self._text_q: queue.Queue = queue.Queue()
         self._audio_q: queue.Queue = queue.Queue()
@@ -105,7 +108,7 @@ class Speaker:
 
     # --- internos ------------------------------------------------------------
     def _enqueue(self, sentence: str) -> None:
-        sentence = clean_for_speech(sentence)
+        sentence = clean_for_speech(sentence, self._expressive)
         if sentence:
             self._text_q.put((self._gen, sentence))
 
@@ -142,6 +145,11 @@ class Speaker:
                         self.first_audio_delay = time.perf_counter() - (self._t_feed or time.perf_counter())
                         if self._on_first_audio:
                             self._on_first_audio(self.first_audio_delay)
+                    if self._on_audio:
+                        try:
+                            self._on_audio(audio)
+                        except Exception:
+                            pass   # la interfaz nunca debe cortar la voz
                     t0 = time.perf_counter()
                     self._sink(audio)
                     rate = getattr(audio, "sample_rate", 0) or 0

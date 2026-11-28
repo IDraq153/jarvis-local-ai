@@ -40,3 +40,18 @@ class TTSTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Ánimo(unittest.TestCase):
+    def test_avivar_frases_alegres_cortas(self):
+        from tts.text import brighten, clean_for_speech
+        self.assertEqual(brighten("Listo, tarea agregada."), "Listo, tarea agregada!")
+        self.assertEqual(brighten("Hola Dario. Listo, hábito marcado."), "Hola Dario! Listo, hábito marcado!")
+        self.assertEqual(clean_for_speech("Listo, tarea agregada.", expressive=True), "Listo, tarea agregada!")
+        self.assertEqual(clean_for_speech("Listo, tarea agregada."), "Listo, tarea agregada.")      # apagado por defecto
+
+    def test_no_toca_malas_noticias_preguntas_ni_frases_largas(self):
+        from tts.text import brighten
+        for t in ("No encontré ese curso.", "¿Agrego la tarea?", "Tu promedio bajó un poco.",
+                  "Listo, " + "ya terminé de revisar todas tus notas y tareas pendientes de este ciclo completo."):
+            self.assertEqual(brighten(t), t)

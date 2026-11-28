@@ -123,6 +123,18 @@ class VoiceLoop:
             return Turn("noise", **base)
         if is_echo(text, self.last_reply):
             return Turn("echo", **base)
+        return self.handle(text, base)
+
+    def run_text(self, text: str) -> Turn:
+        """Turno escrito (interfaz de la Fase 7): mismo camino que la voz, sin micrófono ni STT."""
+        text = (text or "").strip()
+        if not text:
+            return Turn("silence")
+        return self.handle(text, dict(heard=text))
+
+    def handle(self, text: str, base: dict) -> Turn:
+        """Responde a una frase ya entendida (voz o texto): órdenes, rutinas, memoria, herramientas o LLM."""
+        stt_s = base.get("stt_s", 0.0)
         cmd = parse_command(text)
         if cmd == "exit":
             return Turn("exit", **base)

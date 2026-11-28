@@ -30,6 +30,7 @@ tts:
   lang_code: e                       # español
   device: cuda
   trim_cache: true                   # libera caché de CUDA tras cada trozo (menos VRAM)
+  expressive: true                   # «!» en frases cortas alegres ("Listo, tarea agregada!"): más ánimo; false = voz neutra
   speed: 1.3                         # 1.1 elegido en voicelab.tune; Dario lo pidió más rápido (24-nov)
 voice:
   tail_ms: 500          # micro cerrado este tiempo extra tras la última palabra de JARVIS (anti-eco)
@@ -71,3 +72,7 @@ routines:
     allowed_hosts: [youtube.com, youtu.be]   # solo se abre una URL de estos sitios
     open_with_speech: true                   # true: el video arranca a la vez que JARVIS habla; false: cuando termina de hablar
     open_delay_s: 1.0                        # solo si open_with_speech es false: pausa tras la última palabra
+ui:                      # Fase 7: python jarvis_ui.py
+  port: 8090             # UniGym usa 8080
+  window: false          # true: ventana propia con pywebview (pip install pywebview) en vez del navegador
+  mic_on_start: true     # false: empieza solo con texto; el micro se activa desde la web

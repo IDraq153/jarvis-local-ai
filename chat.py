@@ -84,11 +84,12 @@ def main():
             print("Cargando la voz...", end=" ", flush=True)
             t1 = time.time()
             tts_cfg = dict(cfg["tts"])
+            expressive = tts_cfg.pop("expressive", False)
             min_chars = tts_cfg.pop("min_chars", 25)  # frases más largas = más fluidez, algo más de espera
             voice = load_tts(tts_cfg)
             voice.load()
             list(voice.stream("Listo."))  # calentamiento: la primera síntesis es más lenta
-            speaker = Speaker(voice, min_chars=min_chars, on_first_audio=(
+            speaker = Speaker(voice, min_chars=min_chars, expressive=expressive, on_first_audio=(
                 lambda d: print(f"\n  [voz] primer audio {d:.2f} s después del primer texto") if args.debug else None))
         except TTSError as e:
             sys.exit(f"\nError de voz: {e}")
