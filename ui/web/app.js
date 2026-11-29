@@ -13,11 +13,11 @@
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const LABELS = {
-    idle: "En espera", listening: "Escuchando", thinking: "Pensando",
+    idle: "En espera", listening: "Escuchando", armed: "Esperando «Jarvis»", thinking: "Pensando",
     speaking: "Hablando", saving: "Guardando la memoria", loading: "Cargando modelos", offline: "Desconectado",
   };
   const COLORS = {
-    idle: [86, 216, 230], speaking: [86, 216, 230], listening: [124, 240, 200],
+    idle: [86, 216, 230], speaking: [86, 216, 230], listening: [124, 240, 200], armed: [106, 168, 187],
     thinking: [143, 180, 255], saving: [143, 180, 255], loading: [143, 180, 255], offline: [90, 110, 125],
   };
 
@@ -30,6 +30,7 @@
     speechEnd: 0,
     replyLi: null, replyText: "",
     turns: 0,
+    audioDelay: 0,       // ms: retraso del orbe respecto al sonido (Ajustes)
   };
 
   // ------------------------------------------------------------------ orbe
@@ -90,13 +91,14 @@
     let target;
     if (now < ui.speechEnd) target = speechLevel(now);
     else if (st === "listening") target = micLevel(now);
+    else if (st === "armed") target = 0.04 + micLevel(now) * 0.4;      // dormido: el orbe respira, el micro apenas lo mueve
     else if (st === "thinking" || st === "saving" || st === "loading") target = 0.12 + 0.05 * Math.sin(t * 3.1);
     else if (st === "offline") target = 0.02;
     else target = 0.05 + 0.035 * Math.sin(t * 1.15);
     const k = target > vis.level ? 0.55 : 0.16;               // sube rápido, baja suave
     vis.level = lerp(vis.level, target, reduceMotion ? 1 : k);
     vis.think = lerp(vis.think, st === "thinking" || st === "saving" || st === "loading" ? 1 : 0, 0.08);
-    vis.listen = lerp(vis.listen, st === "listening" ? 1 : 0, 0.1);
+    vis.listen = lerp(vis.listen, st === "listening" ? 1 : st === "armed" ? 0.3 : 0, 0.1);
     vis.speak = lerp(vis.speak, speaking ? 1 : 0, 0.12);
     const tc = COLORS[speaking ? "speaking" : st] || COLORS.idle;
     for (let i = 0; i < 3; i++) vis.col[i] = lerp(vis.col[i], tc[i], 0.06);
@@ -273,7 +275,7 @@
 
   function onTurn(ev) {
     const k = ev.kind;
-    if (k === "silence" || k === "noise" || k === "echo") return;
+    if (k === "silence" || k === "noise" || k === "echo" || k === "asleep") return;
     if (k === "reset") { addLog("sys", "Conversación reiniciada"); $("reply").textContent = "Conversación reiniciada."; return; }
     if (k === "error") { addLog("sys", "Error: " + (ev.error || "desconocido")); return; }
     if (k === "exit") return;
@@ -316,7 +318,7 @@
   function queueSpeech(env, frameMs) {
     if (!env || !env.length) return;
     const now = performance.now();
-    const start = Math.max(now, ui.speechEnd);
+    const start = Math.max(now + ui.audioDelay, ui.speechEnd);
     ui.speech.push({ start, frameMs, env });
     ui.speechEnd = start + env.length * frameMs;
   }
@@ -336,11 +338,13 @@
         break;
       case "speak": queueSpeech(ev.env, ev.frame_ms || 20); break;
       case "silence": stopSpeech(); break;
-      case "heard": onHeard(ev.text); break;
+      case "heard": pauseMedia(); onHeard(ev.text); break;
       case "token": onToken(ev.text); break;
       case "turn": onTurn(ev); break;
       case "status": setStatus(ev); break;
       case "mic_on": setMic(!!ev.on); break;
+      case "settings": onSettings(ev.values); break;
+      case "media": ev.action === "play" ? playMedia(ev) : stopMedia(); break;
       case "bye":
         setState("offline");
         addLog("sys", "JARVIS se apagó. Hasta luego, Dario.");
@@ -395,9 +399,159 @@
     $("toggle-log").setAttribute("aria-expanded", String(open));
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { stopSpeech(); post("/api/stop", {}); }
+    if (e.key === "Escape" && !panel.hidden) toggleSettings(false);
+    else if (e.key === "Escape") { stopSpeech(); post("/api/stop", {}); }
     else if (e.key === "/" && document.activeElement !== $("input")) { e.preventDefault(); $("input").focus(); }
   });
+
+  // ------------------------------------------------------------------ música / video (rutina "iniciamos")
+  const mel = $("media-el"), mbox = $("media");
+  let mediaBlocked = false;
+  function playMedia(ev) {
+    mel.src = ev.url;
+    mel.hidden = !ev.video;
+    $("media-title").textContent = ev.name || "Reproduciendo";
+    mbox.hidden = false;
+    mediaBlocked = false; $("media-hint").hidden = true;
+    const p = mel.play();
+    if (p && p.catch) p.catch(() => { mediaBlocked = true; $("media-hint").hidden = false; });   // el navegador pide un clic antes de dar sonido
+  }
+  function stopMedia() {
+    mel.pause(); mel.removeAttribute("src"); mel.load();
+    mbox.hidden = true; mediaBlocked = false;
+  }
+  const unlockMedia = () => { if (mediaBlocked) { mediaBlocked = false; $("media-hint").hidden = true; mel.play().catch(() => {}); } };
+  document.addEventListener("pointerdown", unlockMedia);
+  document.addEventListener("keydown", unlockMedia);
+  mel.addEventListener("ended", stopMedia);
+  // Interrumpir: en cuanto JARVIS te entiende (por voz o escrito) o empiezas a escribir, la música/video se pausa.
+  // Se reanuda con el botón del reproductor.
+  function pauseMedia() { if (!mbox.hidden && !mel.paused) mel.pause(); }
+  $("input").addEventListener("input", pauseMedia);
+  $("media-close").addEventListener("click", stopMedia);
+  $("media-toggle").addEventListener("click", () => { mel.paused ? mel.play().catch(() => {}) : mel.pause(); });
+
+  // ------------------------------------------------------------------ ajustes (Fase 8)
+  const sets = { specs: [], values: {}, defaults: {}, timers: {}, els: {} };
+  const panel = $("settings"), body = $("settings-body"), note = $("settings-note");
+
+  function fmt(sp, v) {
+    if (sp.kind === "bool") return v ? "Sí" : "No";
+    const dec = sp.step < 1 ? (String(sp.step).split(".")[1] || "").length : 0;
+    return Number(v).toFixed(dec) + (sp.unit ? (sp.unit === "×" ? "×" : " " + sp.unit) : "");
+  }
+  function say(msg, bad) { note.textContent = msg; note.classList.toggle("bad", !!bad); }
+
+  function renderSettings() {
+    body.textContent = "";
+    sets.els = {};
+    let sec = null;
+    for (const sp of sets.specs) {
+      if (sp.section !== sec) {
+        sec = sp.section;
+        const h = document.createElement("div");
+        h.className = "set-sec"; h.textContent = sec;
+        body.appendChild(h);
+      }
+      const row = document.createElement("div"); row.className = "set-row";
+      const top = document.createElement("div"); top.className = "set-top";
+      const lab = document.createElement("span"); lab.className = "set-label"; lab.textContent = sp.label;
+      const val = document.createElement("span"); val.className = "set-val";
+      let ctl;
+      if (sp.kind === "bool") {
+        ctl = document.createElement("button");
+        ctl.type = "button"; ctl.className = "switch"; ctl.setAttribute("role", "switch");
+        ctl.setAttribute("aria-label", sp.label);
+        ctl.addEventListener("click", () => {
+          const on = ctl.getAttribute("aria-checked") !== "true";
+          ctl.setAttribute("aria-checked", String(on)); val.textContent = fmt(sp, on);
+          sendSetting(sp.key, on);
+        });
+        top.append(lab, ctl);
+      } else {
+        ctl = document.createElement("input");
+        ctl.type = "range"; ctl.min = sp.min; ctl.max = sp.max; ctl.step = sp.step;
+        ctl.setAttribute("aria-label", sp.label);
+        ctl.addEventListener("input", () => {
+          const v = Number(ctl.value); val.textContent = fmt(sp, v);
+          clearTimeout(sets.timers[sp.key]);
+          sets.timers[sp.key] = setTimeout(() => sendSetting(sp.key, v), 250);
+        });
+        top.append(lab, val);
+      }
+      row.appendChild(top);
+      if (sp.kind !== "bool") row.appendChild(ctl);
+      else top.insertBefore(val, ctl);
+      if (sp.hint) { const h = document.createElement("small"); h.className = "set-hint"; h.textContent = sp.hint; row.appendChild(h); }
+      body.appendChild(row);
+      sets.els[sp.key] = { sp, ctl, val };
+    }
+    refreshSettings();
+  }
+
+  function refreshSettings() {
+    for (const { sp, ctl, val } of Object.values(sets.els)) {
+      const v = sets.values[sp.key];
+      if (v === undefined) continue;
+      if (sp.kind === "bool") ctl.setAttribute("aria-checked", String(!!v));
+      else if (document.activeElement !== ctl) ctl.value = v;
+      val.textContent = fmt(sp, v);
+    }
+  }
+
+  function onSettings(values) {
+    if (!values) return;
+    Object.assign(sets.values, values);
+    ui.audioDelay = Number(values["ui.audio_delay_ms"]) || ui.audioDelay;
+    refreshSettings();
+  }
+
+  async function loadSettings() {
+    if (DEMO) { body.textContent = "Los ajustes están disponibles cuando JARVIS está en marcha (python jarvis_ui.py)."; return; }
+    try {
+      const d = await (await fetch("/api/settings")).json();
+      if (!d.specs) throw new Error("sin datos");
+      sets.specs = d.specs; sets.values = d.values; sets.defaults = d.defaults;
+      ui.audioDelay = Number(d.values["ui.audio_delay_ms"]) || 0;
+      renderSettings(); say("Los cambios se aplican al instante y se guardan.");
+    } catch {
+      body.textContent = "No pude leer los ajustes. ¿Está abierto jarvis_ui.py?";
+    }
+  }
+
+  async function sendSetting(key, value) {
+    try {
+      const r = await fetch("/api/settings", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Jarvis": "1" },
+        body: JSON.stringify({ changes: { [key]: value } }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || r.status);
+      onSettings(d.values); say("Guardado.");
+    } catch (e) { say("No se pudo guardar: " + e.message, true); }
+  }
+
+  async function resetSettings() {
+    try {
+      const r = await fetch("/api/settings", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Jarvis": "1" },
+        body: JSON.stringify({ reset: true }),
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || r.status);
+      onSettings(d.values); say("Valores de fábrica restablecidos.");
+    } catch (e) { say("No se pudo restablecer: " + e.message, true); }
+  }
+
+  function toggleSettings(open) {
+    open = open === undefined ? panel.hidden : open;
+    panel.hidden = !open;
+    $("btn-settings").setAttribute("aria-expanded", String(open));
+    if (open) loadSettings();
+  }
+  $("btn-settings").addEventListener("click", () => toggleSettings());
+  $("settings-close").addEventListener("click", () => toggleSettings(false));
+  $("settings-reset").addEventListener("click", resetSettings);
 
   // ------------------------------------------------------------------ reloj
   function tick() {

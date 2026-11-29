@@ -100,6 +100,7 @@ class VoiceLoop:
     memory: object | None = None  # memory.Memory (Fase 5) o None: sin memoria a largo plazo
     tools: object | None = None   # tools.runtime.ToolRuntime (Fase 6) o None: sin herramientas
     routines: object | None = None  # tools.routines.RoutineRunner ("estoy en casa") o None
+    wake: object | None = None    # core.wake.WakeGate (Fase 8): solo atiende si oye "Jarvis"; None = siempre atiende
     last_reply: str = ""
 
     def _say(self, text: str) -> None:
@@ -123,7 +124,27 @@ class VoiceLoop:
             return Turn("noise", **base)
         if is_echo(text, self.last_reply):
             return Turn("echo", **base)
-        return self.handle(text, base)
+        if self.wake is not None and self.wake.enabled:
+            w = self.wake.check(text)
+            if w.action == "ignore":      # nadie lo llamó: no se muestra, no se guarda, no pasa por el LLM
+                return Turn("asleep")
+            if w.action == "ack":         # solo dijo "Jarvis"
+                if self.on_heard:
+                    self.on_heard(text)
+                if self.on_text:
+                    self.on_text(w.ack)
+                self.last_reply = w.ack
+                self._say(w.ack)
+                self.wake.touch()
+                return Turn("wake", reply=w.ack, **base)
+            text, base["heard"] = w.text, w.text
+        turn = self.handle(text, base)
+        if self.wake is not None and turn.kind != "exit":
+            if turn.tool == "iniciamos":  # suena música/video: lo que oiga el micro NO son órdenes, vuelve a dormir
+                self.wake.sleep()
+            else:
+                self.wake.touch()         # la ventana corre desde que JARVIS terminó de hablar
+        return turn
 
     def run_text(self, text: str) -> Turn:
         """Turno escrito (interfaz de la Fase 7): mismo camino que la voz, sin micrófono ni STT."""

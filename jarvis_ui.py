@@ -15,13 +15,17 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
+from urllib.parse import quote
 
 import yaml
 
 from core import gpu
 from core.persona import SYSTEM_PROMPT
+from core.settings import Settings
 from core.voice_loop import VoiceLoop
+from core.wake import load_wake
 from llm import LLMError, load_backend as load_llm
+from tools.routines import MEDIA_EXT, open_media
 from stt import STTError, load_backend as load_stt
 from stt.recorder import calibrate_threshold, record_utterance, rms
 from ui import EventBus, Throttle, envelope
@@ -59,9 +63,56 @@ class App(Controller):
         self.speaker: QuietableSpeaker | None = None
         self.closing = threading.Event()
         self.speaking = False
+        self.settings: Settings | None = None
+        self.media_dir: Path | None = None       # carpeta video/ (rutina "iniciamos"): la web reproduce desde ahí
+
+    # --- música/video en la web (rutina "Jarvis, iniciamos") ---
+    def media_path(self, name: str):
+        """Solo archivos sueltos de la carpeta de media y con extensión conocida: nada de rutas ni '..'."""
+        if not self.media_dir or not name or name != Path(name).name or Path(name).suffix.lower() not in MEDIA_EXT:
+            return None
+        p = self.media_dir / name
+        try:
+            return p if p.is_file() and p.resolve().is_relative_to(self.media_dir.resolve()) else None
+        except OSError:
+            return None
+
+    def play_media(self, path: str) -> str:
+        """La rutina pide reproducir `path`: lo hace la web abierta; si no hay ninguna, el reproductor del sistema."""
+        p = Path(path)
+        if self.bus.listeners == 0 or self.media_path(p.name) is None:
+            return open_media(str(p))
+        self.bus.publish("media", action="play", name=p.stem, url="/api/media/" + quote(p.name),
+                         video=p.suffix.lower() in {".mp4", ".mkv", ".webm", ".mov", ".avi"})
+        return "web"
+
+    def stop_media(self) -> None:
+        self.bus.publish("media", action="stop")
+
+    # --- ajustes (Fase 8): se aplican en vivo y se guardan en data/settings.json ---
+    def get_settings(self) -> dict:
+        return self.settings.snapshot() if self.settings else {}
+
+    def change_settings(self, changes: dict) -> dict:
+        if not self.settings:
+            raise ValueError("los ajustes no están disponibles")
+        snap = self.settings.update(changes)
+        self.bus.publish("settings", values=snap["values"])
+        return snap
+
+    def reset_settings(self) -> dict:
+        if not self.settings:
+            raise ValueError("los ajustes no están disponibles")
+        snap = self.settings.reset()
+        self.bus.publish("settings", values=snap["values"])
+        return snap
 
     # --- lo que pide la web ---
     def say(self, text: str) -> None:
+        if self.speaking and self.speaker:      # escribir interrumpe a JARVIS: calla y atiende lo nuevo
+            self.speaker.muted = True
+            self.speaker.stop()
+            self.bus.publish("silence")
         self.inbox.put(text)
 
     def set_mic(self, on: bool) -> None:
@@ -167,7 +218,8 @@ def load_all(cfg: dict, args, log=print):
     out["routines"] = None
     try:
         from tools.runtime import load_routines
-        out["routines"] = load_routines(cfg, ROOT, out["tools"])
+        out["routines"] = load_routines(cfg, ROOT, out["tools"], media_opener=getattr(args, "media_opener", None),
+                                        media_stopper=getattr(args, "media_stopper", None))
     except Exception as e:
         log(f"[rutinas desactivadas] {e}")
     return out
@@ -202,7 +254,7 @@ def voice_worker(loop: VoiceLoop, app: App, bus: EventBus):
         if turn.kind == "exit":
             app.closing.set()
             break
-        if turn.kind not in ("silence",):
+        if turn.kind not in ("silence", "asleep"):
             bus.publish("state", state="idle")
 
 
@@ -236,14 +288,24 @@ def session(cfg: dict, args, app: App, bus: EventBus) -> None:
     speaker = QuietableSpeaker(parts["speaker"]) if parts["speaker"] else None
     app.speaker = speaker
     mic_throttle = Throttle(2)   # 1 de cada 2 tramas de 30 ms: ~16 niveles por segundo
+    wake = load_wake(cfg.get("wake"))
+    live = {"silence_ms": silence_ms, "armed": None}   # lo que Ajustes cambia sin reiniciar
+
+    def listen_state() -> str:
+        return "armed" if wake is not None and wake.enabled and not wake.awake else "listening"
 
     def on_frame(frame):
         if mic_throttle():
             bus.publish("mic", level=round(rms(frame), 4))
+            st = listen_state()          # la ventana de "despierto" puede vencer mientras se escucha
+            if st != live["armed"]:
+                live["armed"] = st
+                bus.publish("state", state=st)
 
     def listen():
-        bus.publish("state", state="listening")
-        return record_utterance(mic, threshold=threshold, silence_ms=silence_ms, on_frame=on_frame,
+        live["armed"] = listen_state()
+        bus.publish("state", state=live["armed"])
+        return record_utterance(mic, threshold=threshold, silence_ms=live["silence_ms"], on_frame=on_frame,
                                 should_stop=lambda: app.closing.is_set() or not app.mic_on or not app.inbox.empty())
 
     vcfg = cfg.get("voice") or {}
@@ -251,7 +313,23 @@ def session(cfg: dict, args, app: App, bus: EventBus) -> None:
         listen=listen, transcribe=parts["stt"].transcribe, llm=parts["llm"], speaker=speaker,
         history=[{"role": "system", "content": SYSTEM_PROMPT}], memory=parts["memory"], tools=parts["tools"],
         routines=parts["routines"], tail_ms=vcfg.get("tail_ms", 500), max_turns=vcfg.get("max_turns", 8),
-        on_text=app.on_text, on_heard=app.on_heard)
+        on_text=app.on_text, on_heard=app.on_heard, wake=wake)
+
+    st = app.settings            # ajustes en vivo: cada uno sabe a qué pieza viva se aplica
+    if st:
+        inner = parts["speaker"]
+        if inner is not None:
+            st.on_change("tts.speed", lambda v: setattr(inner.backend, "speed", v))
+            st.on_change("tts.expressive", lambda v: setattr(inner, "_expressive", v))
+        if wake is not None:
+            st.on_change("wake.enabled", lambda v: setattr(wake, "enabled", v))
+            st.on_change("wake.window_s", lambda v: setattr(wake, "window_s", float(v)))
+        st.on_change("stt.silence_ms", lambda v: live.__setitem__("silence_ms", v))
+        st.on_change("voice.tail_ms", lambda v: setattr(loop, "tail_ms", v))
+        st.on_change("voice.max_turns", lambda v: setattr(loop, "max_turns", v))
+        st.on_change("llm.options.temperature", lambda v: parts["llm"].default_options.__setitem__("temperature", v))
+        st.apply_all()
+        bus.publish("settings", values=st.snapshot()["values"])
 
     used, total = gpu.vram_used_mb(), gpu.vram_total_mb()
     tools = parts["tools"]
@@ -299,7 +377,13 @@ def main():
     bus = EventBus()
     app = App(bus, mic_on=not args.sin_micro and ucfg.get("mic_on_start", True))
     app.failed = None
+    app.settings = Settings(cfg, ROOT / ucfg.get("settings_path", "data/settings.json"))   # ya aplicado sobre cfg
+    if app.settings.load_error:
+        print(f"[ajustes] {app.settings.load_error}")
     args.on_audio = app.on_audio
+    app.media_dir = ROOT / ((cfg.get("routines") or {}).get("iniciamos") or {}).get("folder", "video")
+    if ((cfg.get("routines") or {}).get("iniciamos") or {}).get("player", "web") == "web":
+        args.media_opener, args.media_stopper = app.play_media, app.stop_media
 
     # La web abre primero: así ves a JARVIS "despertar" mientras cargan los modelos.
     try:

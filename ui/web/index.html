@@ -40,7 +40,7 @@
       <button class="rail-btn" type="button" title="Herramientas (próximamente)" disabled><svg><use href="#i-wand"/></svg></button>
     </div>
     <div class="rail-bottom">
-      <button class="rail-btn" type="button" title="Ajustes (próximamente)" disabled><svg><use href="#i-gear"/></svg></button>
+      <button class="rail-btn" id="btn-settings" type="button" title="Ajustes" aria-expanded="false" aria-controls="settings"><svg><use href="#i-gear"/></svg></button>
       <div class="avatar" title="Dario">DR</div>
     </div>
   </nav>
@@ -79,6 +79,27 @@
       <button class="round" id="btn-stop" type="button" title="Callar a JARVIS"><svg><use href="#i-stop"/></svg></button>
     </div>
   </main>
+
+  <section class="media" id="media" aria-label="Reproductor" hidden>
+    <video id="media-el" playsinline preload="auto"></video>
+    <div class="media-row">
+      <button class="icon" id="media-toggle" type="button" title="Pausar / seguir" aria-label="Pausar o seguir"><svg><use href="#i-speaker"/></svg></button>
+      <div class="media-info"><b id="media-title">…</b><small id="media-hint" hidden>Toca la página una vez para activar el sonido</small></div>
+      <button class="icon" id="media-close" type="button" title="Parar" aria-label="Parar"><svg><use href="#i-stop"/></svg></button>
+    </div>
+  </section>
+
+  <aside class="settings" id="settings" aria-label="Ajustes" hidden>
+    <div class="settings-head">
+      <span>Ajustes</span>
+      <button class="icon" id="settings-close" type="button" title="Cerrar" aria-label="Cerrar ajustes"><svg><use href="#i-plus" transform="rotate(45 12 12)"/></svg></button>
+    </div>
+    <div class="settings-body" id="settings-body">Cargando…</div>
+    <div class="settings-foot">
+      <small id="settings-note">Los cambios se aplican al instante y se guardan.</small>
+      <button class="ghost" id="settings-reset" type="button">Restablecer</button>
+    </div>
+  </aside>
 
   <aside class="log" id="log" aria-label="Conversación" hidden>
     <div class="log-head">Conversación <span id="log-count"></span></div>

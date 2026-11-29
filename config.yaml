@@ -5,8 +5,11 @@ llm:
   host: http://127.0.0.1:11434
   keep_alive: 10m
   options:
-    temperature: 0.7
+    temperature: 0.9
     num_ctx: 4096
+    repeat_penalty: 1.15    # castiga repetir las mismas palabras (chistes y frases que se repiten)
+    presence_penalty: 0.4   # empuja a decir cosas nuevas en vez de volver a lo ya dicho
+    top_p: 0.95
   candidates:
     - qwen2.5:7b-instruct-q4_K_M
     - llama3.1:8b-instruct-q4_K_M
@@ -58,6 +61,11 @@ unigym:
   web_dir: ../uni-gym-tracker       # carpeta de la web, relativa a este repo
   port: 8080
   backups_keep: 30                  # copias previas en data/backups/ antes de cada escritura
+wake:                   # Fase 8: solo atiende si oye su nombre (se puede cambiar en vivo desde Ajustes)
+  enabled: true
+  words: [jarvis]       # el oído lo confunde a veces (Yarvis, Harvis...): se acepta un parecido >= 0.78
+  window_s: 30          # tras hablar, sigue despierto este tiempo sin que repitas "Jarvis" (confirmar un "sí", seguir charlando)
+  acks: ["Dime.", "¿Sí?", "Aquí estoy."]   # respuesta cuando solo dices "Jarvis"
 tools:
   enabled: true
   selector:
@@ -72,7 +80,23 @@ routines:
     allowed_hosts: [youtube.com, youtu.be]   # solo se abre una URL de estos sitios
     open_with_speech: true                   # true: el video arranca a la vez que JARVIS habla; false: cuando termina de hablar
     open_delay_s: 1.0                        # solo si open_with_speech es false: pausa tras la última palabra
+  iniciamos:             # "Jarvis, iniciamos": dice una frase corta y reproduce un archivo de la carpeta video/
+    enabled: true
+    folder: video        # relativa a este repo (ignorada por git); solo mp3/mp4/wav/m4a/flac/ogg/mkv/webm/mov/avi
+    player: web          # web = suena en la interfaz (con botón de parar y "Jarvis, para la música") | system = reproductor de Windows
+    pick: random         # random = uno al azar de la carpeta | first = el primero por nombre
+    open_with_speech: true   # la música arranca a la vez que JARVIS habla
+    speech: ["Iniciando.", "Sistemas en línea.", "Todo listo, empecemos."]
+  abrir:                 # "Jarvis, abre estudios": abre estas páginas en Firefox (una ventana cada una). Agrega más bloques iguales
+    - name: estudios
+      phrases: ["abre estudios", "abrir estudios", "abre el modo estudio", "modo estudio", "a estudiar"]
+      speech: "Abriendo tus estudios."
+      urls:                  # monitor: 1 = el principal, 2 = el otro (de izquierda a derecha). Sin "monitor", se abre donde Firefox quiera
+        - {url: "https://ulima.blackboard.com/ultra/stream", monitor: 1}
+        - {url: "https://drive.google.com/drive/u/2/home", monitor: 2}   # si solo hay un monitor, se abre igual sin moverla
 ui:                      # Fase 7: python jarvis_ui.py
   port: 8090             # UniGym usa 8080
   window: false          # true: ventana propia con pywebview (pip install pywebview) en vez del navegador
   mic_on_start: true     # false: empieza solo con texto; el micro se activa desde la web
+  audio_delay_ms: 0      # retraso del orbe respecto al sonido (se ajusta en Ajustes)
+  settings_path: data/settings.json   # lo que cambias en Ajustes; se aplica encima de este archivo

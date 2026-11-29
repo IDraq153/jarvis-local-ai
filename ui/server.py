@@ -6,14 +6,19 @@
     POST /api/say   <- {"text": "..."}   escribir a JARVIS como si le hablaras
     POST /api/mic   <- {"on": true}      activar / silenciar el micrófono
     POST /api/stop  <- {}                callar a JARVIS
+    GET  /api/media/<archivo>            audio/video de la carpeta video/ (rutina "iniciamos"), con Range
+    GET  /api/settings                   ajustes actuales + límites (Fase 8)
+    POST /api/settings <- {"changes": {"tts.speed": 1.2}} | {"reset": true}   cambiar ajustes en vivo
 
 Solo stdlib (sin FastAPI ni websockets). Solo escucha en 127.0.0.1. Mismas defensas que UniGym: los POST
 exigen la cabecera X-Jarvis, Content-Type application/json y un Host de localhost (CSRF / DNS rebinding).
 """
 import json
+import mimetypes
 import queue
 import re
 import threading
+from urllib.parse import unquote
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -33,6 +38,10 @@ class Controller:
     def say(self, text: str) -> None: ...
     def set_mic(self, on: bool) -> None: ...
     def stop(self) -> None: ...
+    def media_path(self, name: str): return None      # Path de un archivo de media permitido, o None
+    def get_settings(self) -> dict: return {}
+    def change_settings(self, changes: dict) -> dict: return {}
+    def reset_settings(self) -> dict: return {}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -72,9 +81,56 @@ class Handler(SimpleHTTPRequestHandler):
             return self._events()
         if path == "/api/status":
             return self._json(200, self.bus.last("status") or {"type": "status"})
+        if path == "/api/settings":
+            return self._json(200, self.controller.get_settings())
+        if path.startswith("/api/media/"):
+            p = self.controller.media_path(unquote(path[len("/api/media/"):]))
+            return self._media(p) if p else self._json(404, {"error": "no existe"})
         if path.startswith("/api/"):
             return self._json(404, {"error": "no existe"})
         return super().do_GET()
+
+    def _media(self, p):
+        """Sirve un archivo con soporte de Range (el navegador lo pide a trozos para reproducir y adelantar)."""
+        try:
+            size = p.stat().st_size
+        except OSError:
+            return self._json(404, {"error": "no existe"})
+        start, end, code = 0, size - 1, 200
+        m = re.match(r"bytes=(\d*)-(\d*)$", self.headers.get("Range", "").strip())
+        if m and (m.group(1) or m.group(2)):
+            if m.group(1):
+                start = int(m.group(1))
+                end = min(int(m.group(2)), size - 1) if m.group(2) else size - 1
+            else:                                   # "bytes=-N": los últimos N bytes
+                start = max(0, size - int(m.group(2)))
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            code = 206
+        length = max(0, end - start + 1)
+        self.send_response(code)
+        self.send_header("Content-Type", mimetypes.guess_type(p.name)[0] or "application/octet-stream")
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(length))
+        if code == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.end_headers()
+        try:
+            with open(p, "rb") as f:
+                f.seek(start)
+                left = length
+                while left > 0:
+                    chunk = f.read(min(65536, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+            pass                                     # el navegador cortó (adelantó o cerró la pestaña)
 
     def _events(self):
         self.send_response(200)
@@ -101,7 +157,7 @@ class Handler(SimpleHTTPRequestHandler):
     # ---------------------------------- POST ---------------------------------
     def do_POST(self):
         path = self.path.split("?", 1)[0]
-        if path not in ("/api/say", "/api/mic", "/api/stop"):
+        if path not in ("/api/say", "/api/mic", "/api/stop", "/api/settings"):
             return self._json(404, {"error": "no existe"})
         if not self._host_ok() or self.headers.get("X-Jarvis") != "1":
             return self._json(403, {"error": "petición no permitida"})
@@ -131,6 +187,13 @@ class Handler(SimpleHTTPRequestHandler):
             if not isinstance(on, bool):
                 return self._json(400, {"error": "on debe ser true o false"})
             self.controller.set_mic(on)
+        elif path == "/api/settings":
+            try:
+                if payload.get("reset") is True:
+                    return self._json(200, {"ok": True, **self.controller.reset_settings()})
+                return self._json(200, {"ok": True, **self.controller.change_settings(payload.get("changes"))})
+            except ValueError as e:
+                return self._json(400, {"error": str(e)})
         else:
             self.controller.stop()
         return self._json(200, {"ok": True})

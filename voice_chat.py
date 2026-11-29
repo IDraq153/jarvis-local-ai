@@ -15,6 +15,7 @@ import yaml
 from core import gpu
 from core.persona import SYSTEM_PROMPT
 from core.voice_loop import VoiceLoop
+from core.wake import load_wake
 from llm import LLMError, load_backend as load_llm
 from stt import STTError, load_backend as load_stt
 from stt.recorder import calibrate_threshold, record_utterance
@@ -29,6 +30,7 @@ def main():
     ap.add_argument("--sin-voz", action="store_true", help="no sintetiza voz (solo escucha y escribe)")
     ap.add_argument("--debug", action="store_true", help="muestra la latencia de cada turno")
     ap.add_argument("--sin-memoria", action="store_true", help="no usa ni guarda la memoria persistente")
+    ap.add_argument("--activacion", action="store_true", help='solo atiende si dices "Jarvis" (ver wake: en config.yaml)')
     ap.add_argument("--sin-herramientas", action="store_true", help="no usa herramientas (UniGym)")
     args = ap.parse_args()
 
@@ -135,7 +137,8 @@ def main():
     loop = VoiceLoop(
         listen=listen, transcribe=stt.transcribe, llm=llm, speaker=speaker,
         history=[{"role": "system", "content": SYSTEM_PROMPT}], on_heard=on_heard, memory=memory, tools=tools, routines=routines,
-        tail_ms=vcfg.get("tail_ms", 500), max_turns=vcfg.get("max_turns", 8), on_text=on_text)
+        tail_ms=vcfg.get("tail_ms", 500), max_turns=vcfg.get("max_turns", 8), on_text=on_text,
+        wake=load_wake(dict(cfg.get("wake") or {}, enabled=True)) if args.activacion else None)
 
     print('JARVIS en línea. Habla cuando quieras ("salir" termina, "reinicia" borra la conversación).')
     try:
@@ -149,6 +152,8 @@ def main():
                 print(f"\r(eco de JARVIS, ignorado: {turn.heard})")
             elif turn.kind == "exit":
                 break
+            elif turn.kind == "wake":
+                print(f"\r> {turn.heard}\n{turn.reply}")
             elif turn.kind in ("memory", "tool"):
                 print()
                 if args.debug and turn.kind == "tool":

@@ -2,7 +2,7 @@
 
 Cada evento es un dict JSON con `type` y sus datos:
 
-    state   {"state": "idle" | "listening" | "thinking" | "speaking" | "saving"}
+    state   {"state": "idle" | "listening" | "armed" | "thinking" | "speaking" | "saving"}   armed = esperando "Jarvis"
     mic     {"level": rms}                      nivel del micrófono (~16 por segundo)
     speak   {"frame_ms": 20, "env": [rms...]}   envolvente del audio que va a sonar (un trozo de Kokoro)
     heard   {"text": "..."}                     lo que JARVIS te entendió
@@ -10,6 +10,7 @@ Cada evento es un dict JSON con `type` y sus datos:
     turn    {"kind", "heard", "reply", "tool", "perceived_s", ...}   fin del turno
     status  {"model", "voice", "memory", "tools", "mic", "vram_free_mb"}
     mic_on  {"on": bool}                        micrófono activado / silenciado desde la web
+    settings {"values": {...}}                  ajustes vigentes (Fase 8); también en GET /api/settings
     bye     {}                                  JARVIS se apaga
 
 Publicar nunca bloquea al bucle de voz: si una pestaña no lee, se descartan sus eventos más antiguos.
@@ -20,7 +21,7 @@ import time
 
 import numpy as np
 
-STICKY = ("status", "state", "mic_on")   # los recibe también quien se conecta tarde
+STICKY = ("status", "state", "mic_on", "settings")   # los recibe también quien se conecta tarde
 
 
 class EventBus:
