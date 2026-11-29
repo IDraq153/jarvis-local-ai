@@ -38,24 +38,24 @@ Cada módulo expone una interfaz fija, así se puede cambiar un modelo sin recon
 - [x] 5. Memoria persistente
 - [x] 6. Herramientas
 - [x] 7. Interfaz futurista
-- [ ] 8. Pulido (en curso: palabra de activación, ajustes en vivo y rutinas por voz; docs/fase8.md)
+- [x] 8. Pulido (palabra de activación, ajustes en vivo y rutinas por voz; docs/fase8.md)
 
 ## Estado
 
-Fases 0 a 7 completadas; Fase 8 en curso.
+Fases 0 a 8 completadas.
 
 - **Cerebro, voz y oído** (fases 1 a 4): qwen3:8b vía Ollama, voz clonada con Kokoro y faster-whisper small en CPU. Conversación por voz con `python voice_chat.py --debug`.
 - **Memoria** (fase 5): SQLite con vectores (bge-m3 en CPU), ver docs/fase5.md.
 - **Herramientas** (fase 6): UniGym por voz y texto (18 herramientas) y la rutina "estoy en casa", ver docs/fase6.md.
 - **Interfaz** (fase 7): web local con un orbe que se mueve con la voz real, `python jarvis_ui.py`, ver docs/fase7.md.
 
-- **Pulido** (fase 8, en curso), ver docs/fase8.md:
+- **Pulido** (fase 8), ver docs/fase8.md:
   - Palabra de activación: solo atiende si dices «Jarvis» (`wake:` en `config.yaml`).
   - Ajustes en vivo desde la interfaz (engranaje): velocidad de voz, pausas, creatividad, etc. Se guardan en `data/settings.json`.
   - Rutinas por voz: «Jarvis, estoy en casa», «Jarvis, iniciamos» (reproduce música o video de `video/` en la web) y «Jarvis, abre estudios» (abre páginas, cada una en su monitor). Se definen en `config.yaml`, sección `routines`.
   - Interrupciones: escribir pausa la música y calla a JARVIS; «Jarvis, para la música».
 
-Pendiente: barge-in por voz, auditoría 100 % offline y arranque con Windows.
+Ideas para más adelante: barge-in por voz, auditoría 100 % offline, arranque con Windows y más secciones en la barra lateral.
 
 ## Uso rápido
 

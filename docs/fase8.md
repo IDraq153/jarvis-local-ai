@@ -1,4 +1,4 @@
-# Fase 8: pulido (en curso desde 28-nov-2026)
+# Fase 8: pulido (COMPLETADA, 28-nov-2026)
 
 ## 8.1 Palabra de activación ("Jarvis")
 
@@ -73,3 +73,8 @@ restablecer, archivo roto) y el endpoint HTTP real. Total: ver `jarvis test`.
 ## Pendiente de probar en el PC
 - Decir "Jarvis, ¿qué tengo hoy?" y mirar si el oído lo confunde (si pasa, añadir variantes en `wake.words`).
 - Mover velocidad y pausas desde Ajustes mientras habla.
+
+## Cierre
+Dario dio la fase por completada el 28-nov-2026. Quedaron sin probar en su PC: la palabra de activación con el micrófono
+real, "iniciamos" en la web, el movimiento de ventanas por monitor y los ajustes en vivo. Ideas futuras: auditoría 100 %
+offline, arranque con Windows, barge-in por voz, limpiar la memoria con `/memoria` y `/olvidar N`.
