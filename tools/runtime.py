@@ -175,28 +175,3 @@ def load_tools(cfg: dict, root, embedder, warn=print) -> ToolRuntime | None:
     sel = tcfg.get("selector") or {}
     selector = ToolSelector(SPECS, embedder, top_k=sel.get("top_k", 4), min_score=sel.get("min_score", 0.50))
     return ToolRuntime(unigym, selector, reply_mode=tcfg.get("reply_mode", "template"), warn=warn)
-
-
-def load_routines(cfg: dict, root, runtime: "ToolRuntime | None" = None, media_opener=None, media_stopper=None):
-    """Rutinas por frase de config.yaml: `routines.casa` ("estoy en casa") y `routines.iniciamos` ("iniciamos").
-
-    Comparten repo y registro con las herramientas, si existen. Devuelve None si no hay ninguna activa.
-    """
-    from .routines import RoutineRunner, RoutineSet, StartRoutine
-    rcfg = cfg.get("routines") or {}
-    repo = audit = None
-    if runtime is not None:
-        repo, audit = runtime.tools.repo, runtime.tools.audit
-    runners = []
-    casa = rcfg.get("casa") or {}
-    if casa.get("enabled", True):
-        runners.append(RoutineRunner(casa, repo=repo, audit=audit))
-    ini = rcfg.get("iniciamos")
-    if ini is not None and ini.get("enabled", True):
-        extra = {"opener": media_opener} if media_opener else {}   # sin él: reproductor predeterminado de Windows
-        runners.append(StartRoutine(ini, root=root, audit=audit, stopper=media_stopper, **extra))
-    from .routines import SitesRoutine
-    for site in rcfg.get("abrir") or []:        # "Jarvis, abre estudios": páginas definidas en config.yaml
-        if isinstance(site, dict):
-            runners.append(SitesRoutine(site, audit=audit))
-    return RoutineSet(runners) if runners else None

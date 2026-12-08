@@ -1,4 +1,4 @@
-"""Verifica el entorno de JARVIS: Python, GPU/CUDA y herramientas externas."""
+"""Verifica el entorno de JARVIS: Python, GPU y herramientas externas."""
 import platform
 import shutil
 import subprocess
@@ -17,16 +17,3 @@ print(f"Python      : {sys.version.split()[0]} ({platform.system()} {platform.re
 print(f"git         : {run(['git', '--version'])}")
 print(f"ollama      : {run(['ollama', '--version']) if shutil.which('ollama') else 'no instalado'}")
 print(f"nvidia-smi  : {run(['nvidia-smi', '--query-gpu=name,memory.total', '--format=csv,noheader']) if shutil.which('nvidia-smi') else 'no encontrado'}")
-
-try:
-    import torch
-    print(f"torch       : {torch.__version__} (CUDA build: {torch.version.cuda})")
-    if torch.cuda.is_available():
-        p = torch.cuda.get_device_properties(0)
-        print(f"GPU CUDA    : OK -> {p.name}, {p.total_memory / 1024**3:.1f} GB, capability sm_{p.major}{p.minor}")
-        x = torch.randn(1024, 1024, device="cuda")
-        print(f"Prueba GPU  : OK (matmul suma = {(x @ x).sum().item():.1f})")
-    else:
-        print("GPU CUDA    : NO disponible (torch instalado sin CUDA o driver incompatible)")
-except ImportError:
-    print("torch       : no instalado todavía")

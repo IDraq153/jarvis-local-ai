@@ -14,29 +14,7 @@ llm:
     - qwen2.5:7b-instruct-q4_K_M
     - llama3.1:8b-instruct-q4_K_M
     - qwen3:8b
-stt:
-  backend: faster-whisper
-  model: small          # tiny/base/small; small en CPU conserva la calidad y no usa VRAM (docs/fase3.md)
-  device: cpu           # la GPU solo tiene ~535 MB libres con LLM + voz cargados
-  compute_type: int8
-  language: es          # null = detectar idioma
-  beam_size: 1          # decodificación voraz: mucho más rápida, casi igual de precisa
-  initial_prompt: "Jarvis, Ollama, Qwen, CCNA, GitHub, VRAM, ciberseguridad, Lima"  # vocabulario: baja el WER (docs/fase3.md)
-  vad_filter: true      # faster-whisper descarta silencios internos
-  cpu_threads: 0        # 0 = automático
-  silence_ms: 800       # silencio que cierra una frase al hablar
-  threshold: null       # null = se calibra con el ruido ambiente al iniciar
-  device_index: null    # null = micrófono predeterminado de Windows (ver python listen.py --list-mics)
-tts:
-  backend: kokoro
-  voice: voicelab/packs/am_voz1.pt   # pack de voz clonada con inno-kokoro (Fase 2)
-  lang_code: e                       # español
-  device: cuda
-  trim_cache: true                   # libera caché de CUDA tras cada trozo (menos VRAM)
-  expressive: true                   # «!» en frases cortas alegres ("Listo, tarea agregada!"): más ánimo; false = voz neutra
-  speed: 1.3                         # 1.1 elegido en voicelab.tune; Dario lo pidió más rápido (24-nov)
-voice:
-  tail_ms: 500          # micro cerrado este tiempo extra tras la última palabra de JARVIS (anti-eco)
+chat:
   max_turns: 8          # intercambios que recuerda el LLM en el prompt (num_ctx es 4096)
 memory:
   enabled: true
@@ -45,7 +23,7 @@ memory:
     backend: ollama
     model: bge-m3          # multilingüe (ollama pull bge-m3); alternativas: embeddinggemma, nomic-embed-text
     host: http://127.0.0.1:11434
-    device: cpu            # num_gpu 0: no gasta VRAM (con LLM + voz quedan ~535 MB libres)
+    device: cpu            # num_gpu 0: no gasta VRAM
     keep_alive: 10m
   top_facts: 5             # hechos que se inyectan como máximo por turno
   top_episodes: 2          # recuerdos de conversaciones pasadas por turno
@@ -61,11 +39,6 @@ unigym:
   web_dir: ../uni-gym-tracker       # carpeta de la web, relativa a este repo
   port: 8080
   backups_keep: 30                  # copias previas en data/backups/ antes de cada escritura
-wake:                   # Fase 8: solo atiende si oye su nombre (se puede cambiar en vivo desde Ajustes)
-  enabled: true
-  words: [jarvis]       # el oído lo confunde a veces (Yarvis, Harvis...): se acepta un parecido >= 0.78
-  window_s: 30          # tras hablar, sigue despierto este tiempo sin que repitas "Jarvis" (confirmar un "sí", seguir charlando)
-  acks: ["Dime.", "¿Sí?", "Aquí estoy."]   # respuesta cuando solo dices "Jarvis"
 tools:
   enabled: true
   selector:
@@ -73,30 +46,3 @@ tools:
     min_score: 0.50     # bge-m3: la frase de herramienta más baja midió 0.52; la charla normal llega a 0.75, no hay umbral limpio
   reply_mode: template  # respuesta de Python (exacta). 'llm' (el LLM redacta; la vuelta 2 costó ~0.06 s) aún no está implementado
   confirm_ttl_s: 60     # tiempo máximo para decir "sí" a una propuesta de escritura
-routines:
-  casa:                  # "Jarvis, estoy en casa": saluda, dice lo más urgente de UniGym y una frase, y abre el video en Firefox
-    enabled: true
-    url: "https://www.youtube.com/watch?v=xMaE6toi4mk&list=RDxMaE6toi4mk&start_radio=1"
-    allowed_hosts: [youtube.com, youtu.be]   # solo se abre una URL de estos sitios
-    open_with_speech: true                   # true: el video arranca a la vez que JARVIS habla; false: cuando termina de hablar
-    open_delay_s: 1.0                        # solo si open_with_speech es false: pausa tras la última palabra
-  iniciamos:             # "Jarvis, iniciamos": dice una frase corta y reproduce un archivo de la carpeta video/
-    enabled: true
-    folder: video        # relativa a este repo (ignorada por git); solo mp3/mp4/wav/m4a/flac/ogg/mkv/webm/mov/avi
-    player: web          # web = suena en la interfaz (con botón de parar y "Jarvis, para la música") | system = reproductor de Windows
-    pick: random         # random = uno al azar de la carpeta | first = el primero por nombre
-    open_with_speech: true   # la música arranca a la vez que JARVIS habla
-    speech: ["Iniciando.", "Sistemas en línea.", "Todo listo, empecemos."]
-  abrir:                 # "Jarvis, abre estudios": abre estas páginas en Firefox (una ventana cada una). Agrega más bloques iguales
-    - name: estudios
-      phrases: ["abre estudios", "abrir estudios", "abre el modo estudio", "modo estudio", "a estudiar"]
-      speech: "Abriendo tus estudios."
-      urls:                  # monitor: 1 = el principal, 2 = el otro (de izquierda a derecha). Sin "monitor", se abre donde Firefox quiera
-        - {url: "https://ulima.blackboard.com/ultra/stream", monitor: 1}
-        - {url: "https://drive.google.com/drive/u/2/home", monitor: 2}   # si solo hay un monitor, se abre igual sin moverla
-ui:                      # Fase 7: python jarvis_ui.py
-  port: 8090             # UniGym usa 8080
-  window: false          # true: ventana propia con pywebview (pip install pywebview) en vez del navegador
-  mic_on_start: true     # false: empieza solo con texto; el micro se activa desde la web
-  audio_delay_ms: 0      # retraso del orbe respecto al sonido (se ajusta en Ajustes)
-  settings_path: data/settings.json   # lo que cambias en Ajustes; se aplica encima de este archivo

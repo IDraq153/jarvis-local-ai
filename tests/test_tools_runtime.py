@@ -1,4 +1,4 @@
-"""Pruebas de la integración herramientas + bucle de voz (Fase 6.5) con LLM, selector y micrófono falsos.
+"""Pruebas de la integración herramientas + la conversación, con LLM y selector falsos.
 Datos inventados; no tocan data/unigym.json.
 """
 import datetime as dt
@@ -7,12 +7,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import numpy as np
-
-from core.voice_loop import VoiceLoop
+from core.conversation import Conversation
 from llm import LLMError, ToolCall
 from llm.ollama_backend import _parse_tool_call
-from stt.base import Transcript
 from tests.test_unigym_readers import state as base_state
 from tools.runtime import ToolRuntime
 from tools.unigym import SPECS, spec_by_name
@@ -22,7 +19,6 @@ from tools.unigym.executor import UniGymTools
 from tools.unigym.repo import JsonFileRepository
 
 TUE = dt.date(2026, 11, 24)
-AUDIO = np.ones(1600, dtype=np.float32)
 
 
 class FakeSelector:
@@ -51,16 +47,6 @@ class FakeLLM:
         yield from self.stream_events(messages, None, **kw)
 
 
-class FakeSpeaker:
-    def __init__(self):
-        self.said, self.first_audio_delay = [], 0.2
-
-    def feed(self, t): self.said.append(t)
-    def finish(self): pass
-    def wait(self): pass
-    def stop(self): pass
-
-
 class Base(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -71,22 +57,19 @@ class Base(unittest.TestCase):
         self.audit = AuditLog(":memory:")
         self.unigym = UniGymTools(self.repo, self.audit, today=lambda: TUE, gate=ConfirmationGate(ttl_s=60))
         self.rt = ToolRuntime(self.unigym, FakeSelector(), today=lambda: TUE)
-        self.spk = FakeSpeaker()
-        self.heard = []
+        self.said = []
 
     def tearDown(self):
         self._tmp.cleanup()
 
     def say(self, text, llm, tools="default", memory=None):
-        loop = getattr(self, "loop", None)
-        if loop is None:
-            self.loop = loop = VoiceLoop(
-                listen=lambda: AUDIO, transcribe=lambda a: Transcript(self._text, "es", 1.0, 0.5), llm=llm,
-                speaker=self.spk, history=[{"role": "system", "content": "s"}], tail_ms=0, sleep=lambda s: None,
-                tools=self.rt if tools == "default" else tools, memory=memory)
-        loop.llm = llm
-        self._text = text
-        return loop.run_turn()
+        conv = getattr(self, "loop", None)
+        if conv is None:
+            self.loop = conv = Conversation(llm=llm, history=[{"role": "system", "content": "s"}],
+                                            on_text=self.said.append,
+                                            tools=self.rt if tools == "default" else tools, memory=memory)
+        conv.llm = llm
+        return conv.send(text)
 
 
 class Hito(Base):
@@ -95,7 +78,7 @@ class Hito(Base):
         t = self.say("¿Qué tengo hoy?", llm)
         self.assertEqual((t.kind, t.tool), ("tool", "consultar_agenda"))
         self.assertIn("2 bloques hoy", t.reply)
-        self.assertEqual(self.spk.said[-1], t.reply)
+        self.assertEqual(self.said[-1], t.reply)
         self.assertEqual(self.repo.read().revision, 1)
         self.assertEqual(len(llm.calls[0]["tools"]), 4)                    # ofrecidas las 4 elegidas
         self.assertIn("Herramientas:", llm.calls[0]["messages"][0]["content"])   # guía solo cuando hay herramientas
@@ -116,7 +99,7 @@ class Hito(Base):
         self.assertEqual(llm2.calls, [])
         snap = self.repo.read()
         self.assertEqual((snap.revision, snap.by, snap.state["tasks"][-1]["due"]), (2, "jarvis", "2026-11-27"))
-        self.assertEqual(self.spk.said[-1], "Listo, tarea agregada.")
+        self.assertEqual(self.said[-1], "Listo, tarea agregada.")
 
     def test_no_cancela(self):
         self.say("registra que peso 70.5", FakeLLM([ToolCall("registrar_peso", {"kg": 70.5})]))
@@ -223,7 +206,7 @@ class RespuestaVacia(Base):
     def test_si_el_llm_no_dice_nada_pide_que_repita(self):
         t = self.say("quiero la evaluación de estructura de datos TOF", FakeLLM([]))
         self.assertEqual(t.reply, "No te entendí bien. ¿Me lo repites?")
-        self.assertEqual(self.spk.said[-1], "No te entendí bien. ¿Me lo repites?")
+        self.assertEqual(self.said[-1], "No te entendí bien. ¿Me lo repites?")
 
 
 class ContextoDeLecturas(Base):
@@ -251,15 +234,6 @@ class OtraOrdenEnLugarDeSi(Base):
         t = self.say("cuéntame un chiste", FakeLLM(["Había una vez ", "un robot."]))
         self.assertEqual(t.kind, "reply")
         self.assertEqual(t.reply, "Descarté lo que estaba pendiente. Había una vez un robot.")
-
-
-class RespuestasCortas(unittest.TestCase):
-    def test_si_y_no_no_son_ruido(self):
-        from core.voice_loop import is_noise
-        for t in ("sí", "Sí.", "no", "¡No!"):
-            self.assertFalse(is_noise(t), t)
-        for t in ("a", "eh", "", "¡Suscríbete!"):
-            self.assertTrue(is_noise(t), t)
 
 
 class Charla(Base):

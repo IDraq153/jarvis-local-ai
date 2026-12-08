@@ -261,11 +261,9 @@ class TestExtraction(unittest.TestCase):
         self.assertEqual(f, [])
 
 
-class TestVoiceLoopIntegration(Base):
+class TestConversationIntegration(Base):
     def test_memory_command_turn_and_recording(self):
-        import numpy as np
-        from core.voice_loop import VoiceLoop
-        from stt.base import Transcript
+        from core.conversation import Conversation
 
         class LLM:
             def __init__(self): self.seen = []
@@ -273,21 +271,20 @@ class TestVoiceLoopIntegration(Base):
                 self.seen.append(messages)
                 yield "Hola Dario."
 
-        def make_loop(text, llm):
-            return VoiceLoop(listen=lambda: np.ones(1600, dtype=np.float32),
-                             transcribe=lambda a: Transcript(text, "es", 1.0, 0.5), llm=llm, speaker=None,
-                             history=[{"role": "system", "content": "SYS"}], memory=self.mem)
-
         llm = LLM()
-        t = make_loop("Recuerda que mi examen de redes es el viernes", llm).run_turn()
+
+        def make():
+            return Conversation(llm=llm, history=[{"role": "system", "content": "SYS"}], memory=self.mem)
+
+        t = make().send("Recuerda que mi examen de redes es el viernes")
         self.assertEqual(t.kind, "memory")
         self.assertIn("Anotado", t.reply)
         self.assertEqual(llm.seen, [])                       # la orden no llega al LLM
-        loop = make_loop("cuándo es mi examen de redes", llm)
-        t = loop.run_turn()
+        conv = make()
+        t = conv.send("cuándo es mi examen de redes")
         self.assertEqual(t.kind, "reply")
         self.assertIn("examen de redes", llm.seen[0][0]["content"])   # recuerdo inyectado
-        self.assertEqual(loop.history[0]["content"], "SYS")           # historial intacto
+        self.assertEqual(conv.history[0]["content"], "SYS")           # historial intacto
         self.assertEqual(self.mem.store.count("turns"), 1)            # turno guardado
 
 
