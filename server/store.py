@@ -61,6 +61,10 @@ class ConversationStore:
                 "UPDATE conversations SET updated=?, llm_history=?, title=CASE WHEN title='' THEN ? ELSE title END WHERE id=?",
                 (now, json.dumps(history, ensure_ascii=False), " ".join(user.split())[:60], cid))
 
+    def rename(self, cid: str, title: str) -> bool:
+        with self._lock, self.db:
+            return self.db.execute("UPDATE conversations SET title=? WHERE id=?", (title, cid)).rowcount > 0
+
     def delete(self, cid: str) -> bool:
         with self._lock, self.db:
             return self.db.execute("DELETE FROM conversations WHERE id=?", (cid,)).rowcount > 0

@@ -1,10 +1,12 @@
 """API HTTP de la IA local (solo 127.0.0.1).
 
-    GET    /                          página de prueba
+    GET    /                          el chat (server/web/)     GET /web/ARCHIVO  su CSS y JavaScript
+    GET    /api/models                                          modelos y creatividad por defecto
+    PATCH  /api/conversations/ID  {"title"}                     renombrar
     GET    /api/health
     GET    /api/conversations         lista          GET /api/conversations/ID   mensajes
     DELETE /api/conversations/ID
-    POST   /api/chat       {"message", "conversation_id"?, "stream"?}   stream (por defecto): eventos SSE
+    POST   /api/chat       {"message", "conversation_id"?, "model"?, "temperature"?, "stream"?}   stream (por defecto): eventos SSE
     POST   /api/ask        {"task", "input"?}                           tarea suelta, sin guardar
     GET    /api/tools                                                   herramientas de lectura
     POST   /api/tools/NOMBRE {"args"?}                                  consulta Uni Tracker sin LLM
@@ -20,16 +22,19 @@ from pathlib import Path
 
 from llm import LLMError
 
-from .service import ChatService, NotFound
+from .service import ChatService, NotFound, Stopped
 
 MAX_BODY = 1024 * 1024
-PAGE = Path(__file__).with_name("page.html")
+WEB = Path(__file__).with_name("web")
+STATIC = {"/": ("index.html", "text/html"), "/web/style.css": ("style.css", "text/css"),
+          "/web/app.js": ("app.js", "text/javascript"), "/web/markdown.js": ("markdown.js", "text/javascript"),
+          "/web/cat.js": ("cat.js", "text/javascript")}     # lista cerrada: nada de rutas del cliente
 _HOST_OK = re.compile(r"^(localhost|127\.0\.0\.1)(:\d+)?$", re.I)
 _CONV = re.compile(r"^/api/conversations/([0-9a-f]{12})$")
 _TOOL = re.compile(r"^/api/tools/([a-z_]+)$")
 
 
-class ClientGone(Exception):
+class ClientGone(Stopped):
     pass
 
 
@@ -74,8 +79,11 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         if not self._allowed(write=False):
             return
-        if path == "/":
-            return self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+        if path in STATIC:
+            name, ctype = STATIC[path]
+            return self._send(200, (WEB / name).read_bytes(), f"{ctype}; charset=utf-8")
+        if path == "/api/models":
+            return self._json(200, self.service.model_list())
         if path == "/api/health":
             return self._json(200, self.service.health())
         if path == "/api/conversations":
@@ -85,6 +93,19 @@ class Handler(BaseHTTPRequestHandler):
         m = _CONV.match(path)
         conv = self.service.store.get(m.group(1)) if m else None
         return self._json(200, conv) if conv else self._json(404, {"error": "no existe"})
+
+    def do_PATCH(self):
+        if not self._allowed(write=True):
+            return
+        m = _CONV.match(self.path)
+        if not m:
+            return self._json(404, {"error": "no existe"})
+        try:
+            return self._json(200, {"title": self.service.rename(m.group(1), self._body().get("title"))})
+        except NotFound as e:
+            return self._json(404, {"error": str(e)})
+        except ValueError as e:
+            return self._json(400, {"error": str(e)})
 
     def do_DELETE(self):
         if not self._allowed(write=True):
@@ -127,9 +148,11 @@ class Handler(BaseHTTPRequestHandler):
         cid = data.get("conversation_id")
         if cid is not None and not isinstance(cid, str):
             raise ValueError("'conversation_id' debe ser texto")
+        opts = {"model": data.get("model"), "temperature": data.get("temperature")}
+        self.service.check_options(**opts)       # antes de crear la conversación o abrir el stream
         cid = self.service.ensure(cid)
         if data.get("stream", True) is False:
-            result = self.service.chat(cid, message.strip())
+            result = self.service.chat(cid, message.strip(), **opts)
             return self._json(502 if result["kind"] == "error" else 200, result)
 
         self.send_response(200)
@@ -147,7 +170,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             event("start", {"conversation_id": cid})
             try:
-                result = self.service.chat(cid, message.strip(), on_text=lambda t: event("delta", {"text": t}))
+                result = self.service.chat(cid, message.strip(), on_text=lambda t: event("delta", {"text": t}), **opts)
             except ClientGone:
                 raise
             except Exception as e:       # la cabecera 200 ya salió: el error viaja como evento

@@ -9,7 +9,6 @@ from pathlib import Path
 
 from core.conversation import Conversation
 from core.persona import SYSTEM_PROMPT
-from memory.commands import parse_memory_command
 from tools.gate import about_studies
 from tools.runtime import ToolRuntime
 from tools.unigym.confirm import ConfirmationGate
@@ -20,7 +19,6 @@ from tools.base import READ
 TASK_PROMPT = ("Cumple la tarea pedida usando solo la información dada. Responde en español, directo, "
                "sin saludos ni ofertas. Si falta información, dilo en lugar de inventar.")
 MAX_INPUT_CHARS = 40_000     # con num_ctx 16384, más texto se recortaría en silencio
-MEMORY_OFF = "La memoria está apagada hasta que limpiemos los datos viejos; no guardé nada."
 _READ_TOOLS = {s.name: s for s in ACTIVE_SPECS if s.level == READ}
 
 
@@ -28,14 +26,28 @@ class NotFound(LookupError):
     pass
 
 
+class Stopped(Exception):
+    """El cliente cortó la respuesta (botón Detener): se guarda lo que alcanzó a leer."""
+
+
+STOPPED_MARK = "*(detenido)*"
+
+
 class ChatService:
     def __init__(self, llm, store, memory=None, tools: ToolRuntime | None = None, max_turns: int = 8,
-                 confirm_ttl_s: float = 180, chat_options: dict | None = None):
+                 confirm_ttl_s: float = 180, chat_options: dict | None = None, models: list[dict] | None = None):
         self.chat_options = chat_options or {}
+        # modelos que se pueden elegir en la web; el primero tiene que ser el de config.yaml
+        self.default_model = getattr(llm, "model", "")
+        self.default_llm_options = dict(getattr(llm, "default_options", {}))
+        self.models = {self.default_model: {"name": self.default_model, "label": self.default_model, "options": {}}}
+        for m in models or []:
+            self.models[m["name"]] = {"label": m["name"], "options": {}, **m}
         self.llm, self.store, self.memory = llm, store, memory
         self.base_tools = tools
         self.max_turns, self.confirm_ttl_s = max_turns, confirm_ttl_s
         self.lock = threading.Lock()
+        self.unitracker_url = ""       # lo pone servidor.py si sirve Uni Tracker
         self._live: dict[str, Conversation] = {}
 
     # ------------------------------ chat ------------------------------
@@ -64,23 +76,54 @@ class ChatService:
             raise NotFound("No existe esa conversación.")
         return cid
 
-    def chat(self, cid: str, text: str, on_text=None) -> dict:
-        """Un turno. Si `on_text` lanza (el cliente cortó), se detiene el modelo y no se guarda nada."""
+    def _use_model(self, name: str | None) -> None:
+        """Cambia el modelo del backend. Llamar con el candado tomado."""
+        spec = self.models[name or self.default_model]
+        self.llm.model = spec["name"]
+        if hasattr(self.llm, "default_options"):
+            self.llm.default_options = {**self.default_llm_options, **spec["options"]}
+
+    def check_options(self, model, temperature) -> None:
+        if model is not None and (not isinstance(model, str) or model not in self.models):
+            raise ValueError("modelo no disponible")
+        if temperature is not None and (isinstance(temperature, bool) or not isinstance(temperature, (int, float))
+                                        or not 0 <= temperature <= 1.5):
+            raise ValueError("'temperature' debe estar entre 0 y 1.5")
+
+    def model_list(self) -> dict:
+        return {"default": self.default_model, "temperature": self.chat_options.get("temperature", 0.7),
+                "models": [{"name": m["name"], "label": m["label"]} for m in self.models.values()]}
+
+    def chat(self, cid: str, text: str, on_text=None, model: str | None = None,
+             temperature: float | None = None) -> dict:
+        """Un turno. Si `on_text` lanza `Stopped` (el cliente cortó), se detiene el modelo y se guarda lo escrito."""
+        self.check_options(model, temperature)
         with self.lock:
+            self._use_model(model)
             conv = self._conversation(cid)
-            conv.on_text = on_text
+            conv.chat_options = dict(self.chat_options)      # la creatividad afecta solo a la charla
+            if temperature is not None:
+                conv.chat_options["temperature"] = float(temperature)
+            sent = []
+
+            def emit(piece: str):
+                sent.append(piece)
+                on_text(piece)
+            conv.on_text = emit if on_text else None
             try:
-                if self.memory is None and parse_memory_command(text):
+                turn = conv.send(text)         # sin memoria global: lo dicho queda en el historial de ESTE chat
+                kind, reply, tool, error = turn.kind, turn.reply, turn.tool, turn.error
+                if kind == "exit":
+                    reply = "Hasta luego."
                     if on_text:
-                        on_text(MEMORY_OFF)
-                    kind, reply, tool, error = "memory", MEMORY_OFF, "", ""
-                else:
-                    turn = conv.send(text)
-                    kind, reply, tool, error = turn.kind, turn.reply, turn.tool, turn.error
-                    if kind == "exit":
-                        reply = "Hasta luego."
-                        if on_text:
-                            on_text(reply)
+                        emit(reply)
+            except Stopped:
+                self._live.pop(cid, None)
+                partial = f"{''.join(sent).strip()}\n\n{STOPPED_MARK}".strip()
+                history = [*self.store.llm_history(cid), {"role": "user", "content": text},
+                           {"role": "assistant", "content": partial}]
+                self.store.save_turn(cid, text, partial, history, "stopped")
+                raise
             except BaseException:
                 self._live.pop(cid, None)      # historial a medias: se recarga de la base
                 raise
@@ -89,6 +132,14 @@ class ChatService:
             pending = bool(conv.tools and conv.tools.has_pending)
         return {"conversation_id": cid, "reply": reply, "kind": kind, "tool": tool,
                 "pending": pending, "error": error}
+
+    def rename(self, cid: str, title) -> str:
+        title = " ".join(title.split())[:60] if isinstance(title, str) else ""
+        if not title:
+            raise ValueError("falta 'title' (texto)")
+        if not self.store.rename(cid, title):
+            raise NotFound("No existe esa conversación.")
+        return title
 
     def delete(self, cid: str) -> bool:
         with self.lock:
@@ -102,6 +153,7 @@ class ChatService:
             raise ValueError(f"Texto demasiado largo (máximo {MAX_INPUT_CHARS} caracteres).")
         content = f"{task}\n\n---\n{material}" if material else task
         with self.lock:
+            self._use_model(None)
             return self.llm.chat([{"role": "system", "content": TASK_PROMPT}, {"role": "user", "content": content}])
 
     def tool_list(self) -> list[dict]:
@@ -125,5 +177,5 @@ class ChatService:
         return {"revision": snap.revision, "updated_at": snap.updated_at, "by": snap.by}
 
     def health(self) -> dict:
-        return {"ok": True, "model": getattr(self.llm, "model", ""), "tools": self.base_tools is not None,
+        return {"ok": True, "model": self.default_model, "unitracker_url": self.unitracker_url, "tools": self.base_tools is not None,
                 "memory": self.memory is not None, "unitracker": self.data_info()}

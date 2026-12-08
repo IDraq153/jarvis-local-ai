@@ -11,7 +11,7 @@ from pathlib import Path
 from core.phrasing import rephrase
 from memory.demand import needs_memory
 from server.api import make_server
-from server.service import ChatService
+from server.service import ChatService, Stopped
 from server.store import ConversationStore
 from tests.test_unigym_repo import backup_envelope
 from tools.gate import about_studies
@@ -87,6 +87,29 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((conv["title"], len(conv["messages"])), ("hola", 4))
         self.assertEqual(self.call(f"/api/conversations/{cid}", method="DELETE")[0], 200)
         self.assertEqual(self.call(f"/api/conversations/{cid}")[0], 404)
+
+    def test_rename_models_and_static(self):
+        cid = json.loads(self.call("/api/chat", {"message": "hola", "stream": False})[1])["conversation_id"]
+        code, text = self.call(f"/api/conversations/{cid}", {"title": "  Mis   redes "}, method="PATCH")
+        self.assertEqual((code, json.loads(text)["title"]), (200, "Mis redes"))
+        self.assertEqual(self.call(f"/api/conversations/{cid}", {"title": " "}, method="PATCH")[0], 400)
+        self.assertEqual(self.call(f"/api/conversations/{cid}", {"title": "x"}, headers={}, method="PATCH")[0], 403)
+        self.assertEqual(json.loads(self.call("/api/models")[1])["default"], "falso")
+        self.assertEqual(self.call("/api/chat", {"message": "x", "model": "otro"})[0], 400)
+        self.assertEqual(self.call("/api/chat", {"message": "x", "temperature": 9})[0], 400)
+        for path in ("/", "/web/app.js", "/web/style.css", "/web/markdown.js", "/web/cat.js"):
+            self.assertEqual(self.call(path)[0], 200, path)
+        self.assertEqual(self.call("/web/../api.py")[0], 404)
+
+    def test_stop_keeps_what_was_written(self):
+        def cut(piece):
+            raise Stopped
+        cid = self.service.ensure(None)
+        with self.assertRaises(Stopped):
+            self.service.chat(cid, "hola", on_text=cut)
+        saved = self.store.get(cid)["messages"]
+        self.assertEqual([m["content"] for m in saved], ["hola", "Hola,\n\n*(detenido)*"])
+        self.assertEqual(self.store.llm_history(cid)[-1]["role"], "assistant")
 
     def test_tools(self):
         code, text = self.call("/api/tools/lista_cursos", {"args": {}})

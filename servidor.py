@@ -55,7 +55,7 @@ def main():
     service = ChatService(llm, ConversationStore(ROOT / scfg.get("db_path", "data/conversations.db")),
                           memory=memory, tools=tools, max_turns=(cfg.get("chat") or {}).get("max_turns", 8),
                           confirm_ttl_s=tcfg.get("confirm_ttl_s", 180),
-                          chat_options=scfg.get("chat_options"))
+                          chat_options=scfg.get("chat_options"), models=scfg.get("models"))
     try:
         api = make_server(service, args.port)
     except OSError as e:
@@ -66,6 +66,8 @@ def main():
         port = cfg["unigym"].get("port", 8080)
         try:
             serve_in_thread(make_web(tools.tools.repo, web_dir, port=port))
+            # localhost y no 127.0.0.1: los datos de la web viven en el localStorage de esa dirección
+            service.unitracker_url = f"http://localhost:{port}"
             print(f"Uni Tracker: puerto {port} (ábrelo en la misma dirección de siempre)")
         except OSError as e:
             print(f"[Uni Tracker no se sirve] puerto {port} ocupado ({e}). Cierra el otro servidor.")

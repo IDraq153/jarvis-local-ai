@@ -21,7 +21,7 @@ llm:
 chat:
   max_turns: 8          # intercambios que recuerda el LLM en el prompt
 memory:
-  enabled: true          # hechos viejos borrados el 8-dic-2026 (scripts/memory_clean.py)
+  enabled: false         # sin memoria global (decisión 8-dic-2026): cada chat recuerda solo su propia conversación
   on_demand: true        # solo se busca cuando la frase habla de ti; no en cada turno
   db_path: data/jarvis_memory.db   # SQLite local; *.db ya está en .gitignore (repo público)
   embedder:
@@ -56,3 +56,6 @@ server:
   db_path: data/conversations.db   # conversaciones (ignorada por git)
   chat_options:                    # solo para la charla: más variedad, menos frases repetidas
     temperature: 0.7
+  models:                          # los que se pueden elegir en Ajustes de la web
+    - {name: qwen3.5:4b, label: "qwen3.5:4b (rápido)", options: {num_ctx: 16384}}
+    - {name: qwen3:8b, label: "qwen3:8b (mejor con tareas)", options: {num_ctx: 8192}}
