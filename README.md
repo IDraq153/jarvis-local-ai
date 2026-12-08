@@ -26,8 +26,8 @@ python -m unittest discover -s tests    # pruebas
 
 ## Fases
 
-- [ ] 0. Respaldo y limpieza
-- [ ] 1. Modelo más grande
+- [x] 0. Respaldo y limpieza
+- [x] 1. Elegir modelo ([medidas](docs/ia_fase1.md))
 - [ ] 2. Servidor local
 - [ ] 3. Página web
 - [ ] 4. Documentos (opcional)

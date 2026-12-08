@@ -115,6 +115,8 @@ NOT_FROM_DATA = " Ojo: eso no lo saqué de tus datos, puede estar mal. Pregúnta
 
 def invents_data(reply: str, heard: str = "") -> bool:
     """Texto del LLM (sin herramienta) que da notas/promedios con números que Dario NO dijo: no viene de UniGym."""
+    # el código y la etiqueta "Nota:" de una explicación no son datos de notas
+    reply = re.sub(r"```.*?(```|$)|\bnota\s*:", " ", reply or "", flags=re.S | re.I)
     nums = set(re.findall(r"\d+(?:[.,]\d+)?", reply or "")) - set(re.findall(r"\d+(?:[.,]\d+)?", heard or ""))
     return bool(nums) and len(_DATA.findall(reply or "")) >= 2
 

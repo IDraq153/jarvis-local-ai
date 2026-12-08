@@ -1,23 +1,27 @@
 llm:
   backend: ollama
-  model: qwen3:8b      # candidato elegido tras el benchmark (docs/fase1_bench.md); alternativa: qwen2.5:7b-instruct-q4_K_M
-  think: false         # sin modo "pensar" (solo afecta a modelos con razonamiento, como qwen3)
+  model: qwen3.5:4b    # elegido en la Fase 1 (docs/ia_fase1.md); alternativa: qwen3:8b con num_ctx 8192
+  think: false         # con "pensar", qwen3.5:4b gastaba 4000 tokens sin llegar a responder
   host: http://127.0.0.1:11434
   keep_alive: 10m
   options:
-    temperature: 0.9
-    num_ctx: 4096
-    repeat_penalty: 1.15    # castiga repetir las mismas palabras (chistes y frases que se repiten)
-    presence_penalty: 0.4   # empuja a decir cosas nuevas en vez de volver a lo ya dicho
+    temperature: 0.3
+    num_ctx: 16384
+    repeat_penalty: 1.0     # sin castigos: empeoraban números y cálculos (Fase 1)
+    presence_penalty: 0.0
     top_p: 0.95
-  candidates:
-    - qwen2.5:7b-instruct-q4_K_M
-    - llama3.1:8b-instruct-q4_K_M
-    - qwen3:8b
+  candidates:           # modelo@num_ctx para scripts/bench_models.py
+    - qwen3:8b@4096
+    - qwen3:8b@8192
+    - qwen3:8b@16384
+    - qwen3.5:9b@4096
+    - qwen3.5:9b@8192
+    - qwen3.5:4b@8192
+    - qwen3.5:4b@16384
 chat:
-  max_turns: 8          # intercambios que recuerda el LLM en el prompt (num_ctx es 4096)
+  max_turns: 8          # intercambios que recuerda el LLM en el prompt
 memory:
-  enabled: true
+  enabled: false         # apagada hasta la Fase 2 (memoria solo bajo demanda); los datos se conservan
   db_path: data/jarvis_memory.db   # SQLite local; *.db ya está en .gitignore (repo público)
   embedder:
     backend: ollama
@@ -31,7 +35,7 @@ memory:
   min_episode_score: 0.50  # sin medir (turnos largos); ajustar mirando [memoria] con --debug
   dedupe_score: 0.90       # un hecho casi igual a otro lo actualiza en vez de duplicarlo
   forget_score: 0.60       # parecido mínimo para borrar con "olvida ..."
-  max_block_chars: 1200    # ~300 tokens del contexto de 4096
+  max_block_chars: 1200    # ~300 tokens del contexto
   summarize_on_exit: true  # al salir: resumen de la sesión + hechos nuevos (usa el LLM, unos segundos)
   min_turns_to_summarize: 2
 unigym:

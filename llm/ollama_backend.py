@@ -74,7 +74,8 @@ class OllamaBackend(LLMBackend):
         """Carga el modelo en memoria para que la primera respuesta no pague la carga."""
         try:
             requests.post(f"{self.host}/api/chat", timeout=self.timeout,
-                          json={"model": self.model, "messages": [], "keep_alive": self.keep_alive})
+                          json={"model": self.model, "messages": [], "keep_alive": self.keep_alive,
+                                "options": self.default_options})
         except requests.RequestException as e:
             raise LLMError(f"No puedo conectar con Ollama en {self.host}.") from e
 

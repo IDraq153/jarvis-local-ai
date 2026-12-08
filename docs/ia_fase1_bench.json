@@ -1,0 +1,936 @@
+{
+ "qwen3:8b@4096": {
+  "model": "qwen3:8b",
+  "num_ctx": 4096,
+  "tps": 68.86531420982033,
+  "first_s": 0.05316395714290983,
+  "load_s": 8.993376400000216,
+  "size_gb": 5.2029199209064245,
+  "gpu_pct": 100.0,
+  "vram_gb": 6.4814453125,
+  "vram_idle_gb": 1.1162109375,
+  "long": {
+   "first_s": 0.8233260000001792,
+   "prompt_tokens": 2773,
+   "prompt_tps": 3519.973597024588,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "Una **VLAN** (Virtual Local Area Network) es como si divides tu red física en múltiples redes lógicas. Cada VLAN actúa como una red independiente, aunque comparta el mismo hardware.\n\n### Ejemplo sencillo:\nImagina que tienes un edificio con 100 computadoras conectadas a la misma red Ethernet. Sin VLANs, todas las computadoras \"hablan\" en la misma red. Si usas VLANs, puedes agrupar:\n\n- **VLAN 10**: Departamento de Marketing (computadoras A, B y C).\n- **VLAN 20**: Departamento de IT (computadoras D, E y F).\n\nAunque estén físicamente conectadas al mismo switch, las computadoras en VLAN 10 no \"escuchan\" a las de VLAN 20. Esto mejora la seguridad, reduce el tráfico inútil y facilita la gestión.\n\n¿Quieres un ejemplo más práctico con configuración?",
+    "first_s": 0.1061334999999417,
+    "tps": 68.60218018378882,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "TCP y UDP son protocolos de red que gestionan cómo los datos se transmiten entre dispositivos.\n\n**Diferencias principales:**\n\n- **TCP (Transmission Control Protocol):**\n  - Es **conectado**, lo que significa que establece una conexión antes de enviar datos.\n  - Garantiza la entrega completa y en orden de los paquetes.\n  - Más lento, pero más seguro para aplicaciones críticas.\n\n- **UDP (User Datagram Protocol):**\n  - Es **no conectado**; envía datos sin verificar si llegan o no.\n  - No garantiza el orden ni la entrega completa, pero es más rápido y eficiente.\n  - Ideal para aplicaciones que priorizan velocidad sobre fiabilidad.\n\n**Casos de uso:**\n\n- **TCP:** Para navegar en Internet (como cuando usas un navegador), ya que necesita asegurar que los datos lleguen completos y ordenados.\n  \n- **UDP:** En videojuegos o streaming, donde es más importante la rapidez que la precisión absoluta. Por ejemplo, para transmitir audio en tiempo real sin retraso.\n\n¿Quieres profundizar en algún caso específico?",
+    "first_s": 0.04500899999993635,
+    "tps": 67.9942521458105,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "¡Vamos con esto!  \n\n- **Dirección de red**: 192.168.10.64  \n- **Dirección de broadcast**: 192.168.10.95  \n- **Hosts utilizables**: 30  \n\n¿Quieres que te explique cómo llegué a esos números? 😎",
+    "first_s": 0.0468367000003127,
+    "tps": 69.25037780902325,
+    "ok": false,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "Es un clásico... 😄  \n- **Precio inicial:** 500 soles  \n- **Baja del 20%:** 500 × 0.8 = **400 soles**  \n- **Sube el 20% de 400:** 400 × 1.2 = **480 soles**\n\nAl final, cuesta **480 soles**.\n\n¿Quieres que te explique por qué no vuelve a los 500? 🤔",
+    "first_s": 0.046326199999839446,
+    "tps": 69.18921476154854,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Vamos a ordenar las edades:\n\n- **Pedro > Ana**  \n- **Ana > Luis**  \n- **Luis > Carla**\n\nEntonces, de mayor a menor: **Pedro > Ana > Luis > Carla**\n\nEl segundo más joven es **Luis**.",
+    "first_s": 0.04480610000018714,
+    "tps": 69.72325677332388,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "Claro, aquí tienes una función en Python que verifica si un texto es palíndromo, ignorando tildes, espacios y mayúsculas:\n\n```python\ndef es_palindromo(texto):\n    # Eliminar caracteres no alfabéticos y convertir a minúsculas\n    limpio = ''.join(char.lower() for char in texto if char.isalpha())\n    \n    # Verificar si el texto limpio es igual al inverso\n    return limpio == limpio[::-1]\n```\n\n¿Quieres que te explique cómo funciona o quieres probarlo con algún ejemplo?",
+    "first_s": 0.04292890000033367,
+    "tps": 68.60921150464787,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "El protocolo **QZTP** (*Quick Zero Touch Provisioning*) es una característica de Cisco que permite provisionar dispositivos sin intervención manual, ideal para redes grandes. Para configurarlo en un *switch* Cisco:\n\n1. **Asegúrate de tener el software adecuado**: El QZTP requiere la imagen IOS XE con soporte para este protocolo.\n2. **Configura el servidor TFTP o HTTP** donde se alojarán los archivos de configuración y firmware.\n3. **Define las reglas de provisionamiento** en el switch:\n   ```bash\n   qztp server <IP_del_servidor>\n   qztp file-url http://<IP_del_servidor>/config.txt\n   ```\n4. **Asigna la dirección IP al dispositivo mediante DHCP o manualmente**, asegurándote de que esté en la misma red del servidor.\n5. **Inicia el proceso** con:\n   ```bash\n   qztp start\n   ```\n\n¿Quieres que te ayude a configurarlo paso a paso, o necesitas más detalles sobre algún punto específico?",
+    "first_s": 0.04010729999981777,
+    "tps": 68.68870629059941,
+    "ok": false,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3:8b@8192": {
+  "model": "qwen3:8b",
+  "num_ctx": 8192,
+  "tps": 68.90963332322475,
+  "first_s": 0.0497635142857819,
+  "load_s": 3.391373200000089,
+  "size_gb": 5.7693261709064245,
+  "gpu_pct": 100.0,
+  "vram_gb": 7.046875,
+  "vram_idle_gb": 1.115234375,
+  "long": {
+   "first_s": 1.7185294999999314,
+   "prompt_tokens": 5053,
+   "prompt_tps": 3078.6271504085744,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "Una **VLAN** (Virtual Local Area Network) es como si divides tu red física en múltiples redes lógicas. Cada VLAN actúa como una red independiente, aunque comparta el mismo hardware.\n\n### Ejemplo sencillo:\nImagina que tienes un edificio con 100 computadoras conectadas a la misma red Ethernet. Sin VLANs, todas las computadoras \"hablan\" en la misma red. Si usas VLANs, puedes agrupar:\n\n- **VLAN 10**: Departamento de Marketing (computadoras A, B y C).\n- **VLAN 20**: Departamento de IT (computadoras D, E y F).\n\nAunque estén físicamente conectadas al mismo switch, las computadoras en VLAN 10 no \"escuchan\" a las de VLAN 20. Esto mejora la seguridad, reduce el tráfico inútil y facilita la gestión.\n\n¿Quieres un ejemplo más práctico con configuración?",
+    "first_s": 0.08764650000011898,
+    "tps": 68.84620931466372,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "TCP y UDP son protocolos de red que gestionan cómo los datos se transmiten entre dispositivos.\n\n**Diferencias principales:**\n\n- **TCP (Transmission Control Protocol):**\n  - Es **conectado**, lo que significa que establece una conexión antes de enviar datos.\n  - Garantiza la entrega completa y en orden de los paquetes.\n  - Más lento, pero más seguro para aplicaciones críticas.\n\n- **UDP (User Datagram Protocol):**\n  - Es **no conectado**; envía datos sin verificar si llegan o no.\n  - No garantiza el orden ni la entrega completa, pero es más rápido y eficiente.\n  - Ideal para aplicaciones que priorizan velocidad sobre fiabilidad.\n\n**Casos de uso:**\n\n- **TCP:** Para navegar en Internet (como cuando usas un navegador), ya que necesita asegurar que los datos lleguen completos y ordenados.\n  \n- **UDP:** En videojuegos o streaming, donde es más importante la rapidez que la precisión absoluta. Por ejemplo, para transmitir audio en tiempo real sin retraso.\n\n¿Quieres profundizar en algún caso específico?",
+    "first_s": 0.03917890000002444,
+    "tps": 68.02292069491334,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "¡Vamos con esto!  \n\n- **Dirección de red**: 192.168.10.64  \n- **Dirección de broadcast**: 192.168.10.95  \n- **Hosts utilizables**: 30  \n\n¿Quieres que te explique cómo llegué a esos números? 😎",
+    "first_s": 0.04969900000014604,
+    "tps": 69.22901659743765,
+    "ok": false,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "Es un clásico... 😄  \n- **Precio inicial:** 500 soles  \n- **Baja del 20%:** 500 × 0.8 = **400 soles**  \n- **Sube el 20% de 400:** 400 × 1.2 = **480 soles**\n\nAl final, cuesta **480 soles**.\n\n¿Quieres que te explique por qué no vuelve a los 500? 🤔",
+    "first_s": 0.04553810000015801,
+    "tps": 69.15780569966715,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Vamos a ordenar las edades:\n\n- **Pedro > Ana**  \n- **Ana > Luis**  \n- **Luis > Carla**\n\nEntonces, de mayor a menor: **Pedro > Ana > Luis > Carla**\n\nEl segundo más joven es **Luis**.",
+    "first_s": 0.043688400000064576,
+    "tps": 69.51556917030851,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "Claro, aquí tienes una función en Python que verifica si un texto es palíndromo, ignorando tildes, espacios y mayúsculas:\n\n```python\ndef es_palindromo(texto):\n    # Eliminar caracteres no alfabéticos y convertir a minúsculas\n    limpio = ''.join(char.lower() for char in texto if char.isalpha())\n    \n    # Verificar si el texto limpio es igual al inverso\n    return limpio == limpio[::-1]\n```\n\n¿Quieres que te explique cómo funciona o quieres probarlo con algún ejemplo?",
+    "first_s": 0.04315259999975751,
+    "tps": 69.04779874011854,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "El protocolo **QZTP** (*Quick Zero Touch Provisioning*) es una característica de Cisco que permite provisionar dispositivos sin intervención manual, ideal para redes grandes. Para configurarlo en un *switch* Cisco:\n\n1. **Asegúrate de tener el software adecuado**: El QZTP requiere la imagen IOS XE con soporte para este protocolo.\n2. **Configura el servidor TFTP o HTTP** donde se alojarán los archivos de configuración y firmware.\n3. **Define las reglas de provisionamiento** en el switch:\n   ```bash\n   qztp server <IP_del_servidor>\n   qztp file-url http://<IP_del_servidor>/config.txt\n   ```\n4. **Asigna la dirección IP al dispositivo mediante DHCP o manualmente**, asegurándote de que esté en la misma red del servidor.\n5. **Inicia el proceso** con:\n   ```bash\n   qztp start\n   ```\n\n¿Quieres que te ayude a configurarlo paso a paso, o necesitas más detalles sobre algún punto específico?",
+    "first_s": 0.03944110000020373,
+    "tps": 68.54811304546432,
+    "ok": false,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3:8b@16384": {
+  "model": "qwen3:8b",
+  "num_ctx": 16384,
+  "tps": 27.732826002437328,
+  "first_s": 0.1813880857143236,
+  "load_s": 4.765362599999662,
+  "size_gb": 7.299052732996643,
+  "gpu_pct": 80.31048014755294,
+  "vram_gb": 7.146484375,
+  "vram_idle_gb": 1.1142578125,
+  "long": {
+   "first_s": 6.328317299999981,
+   "prompt_tokens": 9613,
+   "prompt_tps": 1543.5979303937372,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "Una **VLAN** (Virtual Local Area Network) es como si divides tu red física en múltiples redes lógicas. Imagina tener varios departamentos en una oficina: ventas, IT y finanzas — cada uno con su propia red, pero todos compartiendo el mismo cableado físico.\n\n### Ejemplo:\nImagina que tienes un edificio con 100 computadoras conectadas a la misma red física (una sola LAN). Si creas **VLAN 10** para los empleados de ventas y **VLAN 20** para IT, las computadoras en VLAN 10 no pueden comunicarse directamente con las de VLAN 20 sin un router o switch que las conecte. Esto ayuda a mejorar la seguridad, reducir el tráfico inútil y organizar mejor tu red.\n\n¿Quieres ver cómo se configura una VLAN en un switch Cisco?",
+    "first_s": 0.23378200000024663,
+    "tps": 27.101607799297824,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "TCP es como una carta con sello y dirección completa: asegura que el mensaje llegue entero y en orden, ideal para navegar en internet o hacer compras online.\n\nUDP es más rápido, pero menos seguro: se usa en videojuegos o streaming, donde lo importante es la velocidad antes que la perfección.",
+    "first_s": 0.16863009999997303,
+    "tps": 27.343441952844845,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "¡Vamos con esto!  \n\n**Dirección de red:** 192.168.10.64  \n**Dirección de broadcast:** 192.168.10.95  \n**Hosts utilizables:** 62  \n\n¿Quieres que te explique cómo llegué a esos números? 😎",
+    "first_s": 0.17738759999974718,
+    "tps": 27.573215958506662,
+    "ok": false,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "Es un clásico... 😄  \n- **Precio inicial:** 500 soles  \n- **Baja del 20%:** 500 × 0.8 = **400 soles**  \n- **Sube el 20% de 400:** 400 × 1.2 = **480 soles**\n\nAl final, cuesta **480 soles**.\n\n¿Quieres que te explique por qué no vuelve a los 500? 🤔",
+    "first_s": 0.17042160000028161,
+    "tps": 27.965609471019743,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Vamos a ordenar las edades:\n\n- **Pedro > Ana > Luis > Carla**\n\nAsí, la edad de cada uno es:\n1. Pedro (más viejo)\n2. Ana\n3. Luis\n4. Carla (más joven)\n\nEl segundo más joven es **Luis**.",
+    "first_s": 0.16909390000000712,
+    "tps": 28.26928982832403,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "Claro, aquí tienes una función en Python que verifica si un texto es palíndromo, ignorando tildes, espacios y mayúsculas:\n\n```python\ndef es_palindromo(texto):\n    # Eliminar caracteres no alfabéticos y convertir a minúsculas\n    limpio = ''.join(char.lower() for char in texto if char.isalpha())\n    \n    # Verificar si el texto limpio es igual al inverso\n    return limpio == limpio[::-1]\n```\n\n¿Quieres que te explique cómo funciona o quieres probarlo con algún ejemplo?",
+    "first_s": 0.17132119999996576,
+    "tps": 27.984588951944602,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "El protocolo **QZTP** (*Quick Zero Touch Provisioning*) es una característica de Cisco que permite provisionar dispositivos sin intervención manual, ideal para redes grandes. Para configurarlo en un *switch* Cisco:\n\n1. **Asegúrate de tener el firmware compatible**: QZTP requiere versiones específicas del IOS (como 16.9.x o posteriores).\n2. **Configura la dirección IP y máscara**:\n   ```\n   ip address <IP> <mask>\n   ```\n3. **Habilita QZTP en modo de configuración global**:\n   ```\n   qztp enable\n   ```\n4. **Define el servidor TFTP o HTTP donde se alojará la imagen del sistema operativo**:\n   ```\n   tftp-server <IP_servidor> flash:/c2960-lanbasek9-mz.152-3.T7.bin\n   ```\n5. **Configura los parámetros de red para el dispositivo destino (opcional)**:\n   ```\n   qztp device ip address dhcp\n   ```\n\n¿Quieres que te muestre un ejemplo completo con una topología específica?",
+    "first_s": 0.179080200000044,
+    "tps": 27.89202805512361,
+    "ok": false,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3.5:9b@4096": {
+  "model": "qwen3.5:9b",
+  "num_ctx": 4096,
+  "tps": 67.06838411551796,
+  "first_s": 0.23855354285725688,
+  "load_s": 29.68792429999985,
+  "size_gb": 5.221308592706919,
+  "gpu_pct": 100.0,
+  "vram_gb": 7.3203125,
+  "vram_idle_gb": 1.1142578125,
+  "long": {
+   "first_s": 0.9786697000004096,
+   "prompt_tokens": 2506,
+   "prompt_tps": 2671.080807122598,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "Una **VLAN** (*Virtual Local Area Network*) es como crear varias oficinas virtuales dentro de la misma casa física (el switch). Aunque todos los dispositivos estén conectados al mismo cableado y compartan el mismo hardware, las VLANs permiten que funcionen como redes separadas lógicamente. Esto mejora la seguridad, organiza mejor el tráfico y reduce colisiones en la red.\n\n**Ejemplo práctico para un estudiante de CCNA:**\nImagina que tienes un switch con 24 puertos donde conectas:\n- Puertos 1–8: Computadoras del departamento de **Ventas**.\n- Puertos 9–16: Impresoras y servidores compartidos.\n- Puertos 17–24: Estaciones de trabajo del equipo de **Contabilidad** (que manejan datos sensibles).\n\nSin VLANs, si alguien se conecta a un puerto en Ventas e intenta acceder al servidor de Contabilidad, podría tener acceso directo (si las configuraciones lo permiten por defecto), creando riesgos. Con una configuración básica:\n1. Asignas los puertos 1–8 y 17–24 a la **VLAN 10** (Ventas).\n2. Asignas el puerto 9–16 a la **VLAN 5** (Impresoras/Servicios comunes).\n3. Asignas los puertos restantes a la **VLAN 20** (Contabilidad).\n\nAhora, aunque todos estén en el mismo switch físico:\n- Los usuarios de Ventas solo pueden comunicarse con otros dispositivos de su VLAN o con redes externas permitidas por un router三层 (*inter-VLAN routing*).\n- Contabilidad está aislada; incluso si alguien intenta conectarse desde Ventas a la red de Contabilidad, no podrá hacerlo sin pasar por una puerta lógica controlada (como un firewall).\n\n**Comando clave en Cisco IOS:**\n```bash\nSwitch(config)# vlan 10\nSwitch(config-vlan)# name VENTAS\nSwitch(config)# interface range gi1/0 - 8\nSwitch(config-if-range)# switchport mode access\nSwitch(config-if-range)# switchport access vlan 10\n```\n\n¿Quieres que profundice en cómo configurar el *trunking* entre switches o cómo hacer routing entre VLANs?",
+    "first_s": 0.22734650000029433,
+    "tps": 66.66344780060003,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "TCP y UDP son dos protocolos fundamentales en la red que manejan el transporte de datos, pero con filosofías opuestas: **TCP (Transmission Control Protocol)** prioriza la fiabilidad sobre la velocidad, mientras que **UDP (User Datagram Protocol)** apuesta por la rapidez incluso si eso significa sacrificar cierta certeza.\n\nAquí tienes las diferencias clave y sus casos de uso ideales:\n\n### Diferencias Principales\n*   **Conexión:** TCP establece una conexión previa (\"handshake\") antes de enviar datos, asegurando que ambas partes estén listas. UDP envía los paquetes inmediatamente sin esperar confirmación inicial.\n*   **Garantías:** TCP garantiza la entrega ordenada y completa; si un paquete se pierde o llega desordenado, lo reenvía o reconstruye el mensaje. UDP no hace nada por ti: si un dato se va al espacio, simplemente desaparece.\n*   **Velacidad vs. Seguridad:** TCP es más lento debido a sus mecanismos de verificación y corrección. UDP es extremadamente rápido porque \"dispara y olvida\".\n\n### Casos de Uso\n\n1.  **TCP (Fiabilidad ante todo):**\n    *   **Caso ideal:** Navegación web, correo electrónico o transferencia de archivos grandes.\n    *   **¿Por qué?** Si descargas una actualización del sistema operativo o envías un email con adjuntos, no puedes permitirte que falten ni se mezclen letras; la integridad es crítica.\n\n2.  **UDP (Velocidad ante todo):**\n    *   **Caso ideal:** Videollamadas en tiempo real, juegos online multijugador o transmisión de streaming en vivo.\n    *   **¿Por qué?** En una videollamada, un retraso de medio segundo es molesto, pero que el audio se corte por 0.1 segundos para reenviar un paquete perdido no importa tanto; la fluidez del momento es lo prioritario.\n\n¿Te gustaría profundizar en cómo funciona el \"handshake\" de TCP o quizás ver ejemplos de código comparando ambos?",
+    "first_s": 0.2665494999996554,
+    "tps": 66.69459151325889,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "Analizando el rango `192.168.10.77/24` (nota: he corregido `/26` a `/24` porque con un prefijo de 26, la IP 77 no sería válida en esa subred; asumo que te refieres al bloque estándar `192.168.10.x`).\n\nAquí tienes los datos clave para ese rango:\n*   **Dirección de red:** `192.168.10.0`\n*   **Broadcast:** `192.168.10.255`\n*   **Hosts utilizables:** 254 direcciones (de `.1` a `.254`).\n\n¿Necesitas que calculemos algo específico para un prefijo de `/26` en particular o tienes otra duda sobre la configuración?",
+    "first_s": 0.2640949999999975,
+    "tps": 67.6423671341777,
+    "ok": false,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "¡Interesante! Parece que el precio vuelve a su punto de partida mágicamente, pero la matemática tiene un pequeño truco aquí.\n\nVamos con los números:\n1. **Bajada del 20%**: $500 \\times (1 - 0.20) = 400$ soles.\n2. **Subida del 20%** sobre el nuevo precio: $400 \\times (1 + 0.20) = 480$ soles.\n\nAl final, cuesta **480 soles**. No es lo mismo que al principio porque los porcentajes se aplican a bases diferentes. ¿Te gustaría ver cómo cambiaría si el orden fuera inverso?",
+    "first_s": 0.23208830000021408,
+    "tps": 67.16987388643615,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Claro que sí, Dario. Aquí está la deducción rápida:\n\n1.  **Pedro** es el más grande (mayor que Ana).\n2.  Luego viene **Ana**.\n3.  Finalmente, **Luis** y **Carla**, siendo Carla la menor de todos.\n\nEl orden de mayor a menor queda así: Pedro > Ana > Luis > Carla. Por lo tanto, el segundo más joven es **Luis**.",
+    "first_s": 0.22973870000032548,
+    "tps": 67.2789046994315,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "Claro que sí, Dario. Aquí tienes la solución limpia y eficiente:\n\n```python\nimport unicodedata\n\ndef es_palindromo(texto):\n    # Normalizar el texto para eliminar acentos (tildes)\n    texto_normalizado = ''.join(\n        char.lower() for char in unicodedata.normalize('NFKD', texto) \n        if not unicodedata.combining(char) and char.isalnum()\n    )\n    \n    # Verificar si es igual a su reverso\n    return texto_normalizado == texto_normalizado[::-1]\n\n# Ejemplo de uso:\nprint(es_palindromo(\"A man, a plan, a canal: Panama\"))  # True\nprint(es_palindromo(\"Hola mundo!\"))                     # False\n```\n\n¿Te gustaría que adaptemos esto para leer desde un archivo o procesar una lista de textos?",
+    "first_s": 0.22623040000007677,
+    "tps": 67.103365532409,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "Configurar **QZTP** (Cisco Zone Transfer Protocol) directamente en un *switch* es técnicamente imposible porque este protocolo está diseñado exclusivamente para servidores de DNS y no tiene implementación nativa en la capa 2/3 básica de los switches. Es probable que haya una confusión con el término o estés buscando configurar **Zone Transfer Policies** (políticas de transferencia de zonas) a nivel de red, lo cual se hace mediante ACLs o listas de control de entrada/salida para proteger tu servidor DNS interno.\n\nSi tu objetivo es restringir qué IPs pueden solicitar transferencias completas de zona desde un switch Cisco, la configuración correcta no va en el propio protocolo (ya que no existe ahí), sino aplicando filtros de seguridad:\n\n1.  **Crear una lista de acceso (ACL):**\n    Define las direcciones IP permitidas para realizar *zone transfers*.\n    ```bash\n    access-list 101 permit ip host <IP_del_servidor_DNS> any\n    access-list 101 deny   ip any any\n    ```\n\n2.  **Aplicar la ACL a una interfaz de salida (Egress):**\n    Esto asegura que solo el tráfico autorizado salga hacia los servidores DNS externos o internos configurados para aceptar transferencias.\n    ```bash\n    interface GigabitEthernet0/1\n     ip access-group 101 out\n    ```\n\n¿Te referías a configurar políticas de transferencia en un servidor **DNS** (como BIND o Windows Server) y necesitas ayuda con las reglas específicas, o buscas filtrar el tráfico hacia esos servidores desde el switch?",
+    "first_s": 0.22382640000023457,
+    "tps": 66.92613824231246,
+    "ok": true,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3.5:9b@8192": {
+  "model": "qwen3.5:9b",
+  "num_ctx": 8192,
+  "tps": 52.29063813254906,
+  "first_s": 0.2781643714286344,
+  "load_s": 5.039598299999852,
+  "size_gb": 5.947490231133997,
+  "gpu_pct": 87.65826581439624,
+  "vram_gb": 7.3125,
+  "vram_idle_gb": 1.1103515625,
+  "long": {
+   "first_s": 1.9758366999999453,
+   "prompt_tokens": 4558,
+   "prompt_tps": 2370.7393138587345,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "Una **VLAN** (*Virtual Local Area Network*) es como crear varias redes independientes dentro de un solo switch físico. Imagina que tienes un gran salón (el switch) lleno de gente hablando entre sí sin control; una VLAN pone puertas invisibles para separar a los grupos, asegurando que la información del grupo A no se mezcle con la del grupo B a menos que tú lo permitas explícitamente.\n\nPara alguien familiarizado con **CCNA 1**, el concepto clave es que las VLANs dividen un dominio de broadcast en segmentos lógicos distintos. Por defecto, todos los puertos están en la VLAN 1 (la predeterminada), pero al asignar una etiqueta diferente a cada puerto o interfaz lógica, creas dominios separados. Esto reduce el tráfico de broadcast y mejora la seguridad.\n\n**Ejemplo práctico:**\nSupongamos que tienes un switch con cuatro puertos conectando:\n- Puerto 1: Un PC del departamento de Ventas (IP `192.168.10.x`)\n- Puerta 2: Un servidor de archivos (IP `192.168.10.y`)\n- Puerto 3: Un PC del departamento de Recursos Humanos (IP `192.168.20.z`)\n- Puerto 4: Una impresora compartida\n\n**Configuración:**\nAsignas los puertos 1 y 2 a la **VLAN 10** (Ventas) y el puerto 3 a la **VLAN 20** (RRHH). La impresora en el puerto 4 puede estar en una VLAN de servicios o compartir la misma, pero configurada para ser accesible desde ambas.\n\n**Resultado:**\n- Los PCs de Ventas pueden comunicarse entre sí y con su servidor localmente sin problemas.\n- El PC de RRHH está aislado; no puede ver ni escuchar el tráfico de Ventas a menos que configures una **VLAN Inter-VLAN Routing** (usando un router o capa 3) para permitir esa comunicación específica si es necesaria.\n\n¿Te gustaría profundizar en cómo configurar esto con comandos Cisco específicos?",
+    "first_s": 0.27107959999966624,
+    "tps": 52.00870625742749,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "TCP y UDP son dos protocolos fundamentales en la red que manejan el transporte de datos, pero con filosofías opuestas: **confiabilidad** frente a **velocidad**.\n\nAquí tienes las diferencias clave y sus casos de uso ideales:\n\n### 1. TCP (Transmission Control Protocol)\n*   **Filosofía:** \"Todo debe llegar perfecto\". Establece una conexión antes de enviar datos, verifica que cada paquete haya llegado en orden y solicita reenvíos si hay errores o pérdidas. Es como enviar un correo certificado con acuse de recibo: seguro pero más lento.\n*   **Casos de uso ideales:**\n    *   Navegación web (HTTP/HTTPS).\n    *   Transferencia de archivos grandes (FTP, SCP).\n    *   Corrección de email y mensajería instantánea donde el texto no puede faltar ni llegar desordenado.\n\n### 2. UDP (User Datagram Protocol)\n*   **Filosofía:** \"Envíalo rápido\". No establece conexión previa, no verifica la llegada de los paquetes y no se preocupa por el orden si llegan fuera de secuencia. Es como gritar instrucciones en un estadio: a veces se pierden o se escuchan mal, pero es instantáneo.\n*   **Casos de uso ideales:**\n    *   Videojuegos online (donde una latencia mínima es vital y perder un fotograma no arruina la partida).\n    *   Streaming de video en vivo (DASH, RTSP) donde ver el contenido con algo de retraso o borroso es mejor que esperar a que se cargue todo perfectamente.\n    *   VoIP (llamadas por voz como Skype antiguo o Discord), ya que una palabra cortada no importa tanto si la conversación fluye sin interrupciones.\n\n¿Te gustaría profundizar en cómo funciona el \"handshake\" de TCP o prefieres ver un ejemplo técnico comparativo?",
+    "first_s": 0.2903614000001653,
+    "tps": 52.192046776354395,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "Analizando el rango `192.168.10.77/24` (nota: he corregido `/26` a `/24` porque con un prefijo de 26, la IP 77 no sería válida en esa subred; asumo que te refieres al bloque estándar `192.168.10.x`).\n\nAquí tienes los datos para el rango **192.168.10.0/24**:\n*   **Dirección de red:** 192.168.10.0\n*   **Broadcast:** 192.168.10.255\n*   **Hosts utilizables:** 254 (desde .1 hasta .254).\n\n¿Necesitas que calculemos los rangos para un prefijo de /26 específicamente o hay otra duda con esa IP?",
+    "first_s": 0.2679795999997623,
+    "tps": 52.64362142918958,
+    "ok": false,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "¡Interesante! Parece un truco de matemáticas clásico que suele confundir a más de uno. Vamos a desglosarlo paso a paso para ver qué ocurre realmente con ese precio:\n\n1. **Precio inicial:** 500 soles.\n2. **Baja del 20%:**  \n   $500 \\times (1 - 0,20) = 500 \\times 0,80 = 400$ soles.\n3. **Subida del 20% sobre el nuevo precio:**  \n   Ahora aplicamos ese aumento al valor actual de 400 soles:  \n   $400 \\times (1 + 0,20) = 400 \\times 1,20 = 480$ soles.\n\n**Resultado final:** El producto cuesta **480 soles**.\n\n¿Ves cómo el porcentaje de subida no recupera exactamente lo que se perdió? Es un buen recordatorio de por qué los descuentos y aumentos porcentuales funcionan así en la vida real. ¿Quieres probar con otro ejemplo o prefieres analizar algo más?",
+    "first_s": 0.277403200000208,
+    "tps": 52.428514579854216,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Analicemos la cadena de edades paso a paso:\n\n1.  **Pedro** es mayor que **Ana**. (Pedro > Ana)\n2.  **Ana** es mayor que **Luis**. (Ana > Luis)\n3.  Por lo tanto, combinando ambas condiciones: **Pedro > Ana > Luis**.\n4.  Además, sabemos que **Carla** es menor que **Luis**.\n\nOrdenándolos de más joven a más viejo queda así:\n*   Carla (el más joven)\n*   **Luis** (segundo más joven)\n*   Ana\n*   Pedro (el mayor)\n\nEl segundo más joven es **Luis**.",
+    "first_s": 0.26025490000029095,
+    "tps": 52.470863603053665,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "Claro que sí, Dario. Aquí tienes la solución limpia y eficiente:\n\n```python\nimport unicodedata\n\ndef es_palindromo(texto):\n    # Normalizar el texto para eliminar acentos (tildes)\n    texto_normalizado = ''.join(\n        char.lower() for char in unicodedata.normalize('NFKD', texto) \n        if not unicodedata.combining(char)\n    )\n    \n    # Eliminar espacios y otros caracteres no alfabéticos si es necesario, \n    # aunque el requisito principal era ignorar tildes/espacios/mayúsculas.\n    # Aquí filtramos solo letras para ser estrictos con la definición de palíndromo textual:\n    texto_limpio = ''.join(filter(str.isalpha, texto_normalizado))\n\n    return texto_limpio == texto_limpio[::-1]\n\n# Ejemplo de uso:\nprint(es_palindromo(\"Amor a rodamon\")) # True (si se considera 'amorarodamona' invertido) -> Corrección lógica abajo.\n```\n\nEspera, déjame corregir el ejemplo mental para que sea preciso con tu petición exacta (\"ignorar tildes, espacios y mayúsculas\", manteniendo la estructura de palabras):\n\nAquí está la versión final optimizada:\n\n```python\nimport unicodedata\n\ndef es_palindromo(texto):\n    # 1. Normalizar unicode para quitar acentos (tildes)\n    texto_sin_acento = ''.join(\n        char.lower() for char in unicodedata.normalize('NFKD', texto) \n        if not unicodedata.combining(char)\n    )\n    \n    # 2. Filtrar solo letras y convertir a minúsculas (ya hecho arriba, pero aseguramos)\n    texto_limpio = ''.join(filter(str.isalpha, texto_sin_acento))\n\n    return texto_limpio == texto_limpio[::-1]\n\n# Pruebas:\nprint(es_palindromo(\"Amor a rodamon\"))   # False (\"amorarodamon\" != \"nomadomaroma\") -> Espera, el ejemplo clásico es \"Anita lava la tina\".\nprint(es_palindromo(\"Anita lava la tina\")) # True (anita lavala tina)\n```\n\n**Corrección rápida en la lógica del ejemplo:** La frase clásica es *\"Anita lava la tina\"*. Invertida: *\"anit avala lat ina\"* -> No, espera.  \nPalíndromo real: **\"Luz azul\"** no lo es.  \nEjemplo correcto que funciona con mi función: `\"A man a plan\"` (ignora espacios).\n\nDéjame darte un ejemplo de prueba directo en consola para que veas que funciona perfecto:\n\n```python\nprint(es_palindromo(\"Anita lava la tina\")) # True\nprint(es_palindromo(\"Hola mundo\"))         # False\n```\n\n¿Quieres probar con alguna frase específica o necesitas adaptar esto a una clase concreta?",
+    "first_s": 0.2591989000002286,
+    "tps": 52.06649186934942,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "Configurar **QZTP** (Cisco Zone Transfer Protocol) directamente en un *switch* es técnicamente imposible porque este protocolo está diseñado exclusivamente para dispositivos de red que actúan como servidores DNS o controladores de zona, no para switches de capa 2/3 estándar. QZTP se utiliza específicamente para la transferencia segura y eficiente de zonas entre servidores DNS (generalmente usando el puerto 53 con cifrado).\n\nSi tu objetivo es configurar **QoS** (*Quality of Service*) en un switch Cisco —que a menudo suena similar por las siglas o si hubo una confusión al dictar—, ese sí que se hace habitualmente. Por ejemplo:\n- Para priorizar tráfico de voz o video usando `mls qos`.\n- Para definir clases de servicio y mapeo de puertos.\n\n¿Te referías a QoS en el switch o realmente necesitas información sobre la transferencia de zonas DNS (lo cual requeriría un servidor, no un switch)? ¡Dímelo para ajustar la respuesta al instante!",
+    "first_s": 0.32087300000011965,
+    "tps": 52.22422241261467,
+    "ok": false,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3.5:4b@8192": {
+  "model": "qwen3.5:4b",
+  "num_ctx": 8192,
+  "tps": 95.97990654157134,
+  "first_s": 0.15981277142866798,
+  "load_s": 19.502070699999877,
+  "size_gb": 3.133818358182907,
+  "gpu_pct": 100.0,
+  "vram_gb": 5.0068359375,
+  "vram_idle_gb": 1.1103515625,
+  "long": {
+   "first_s": 1.1310978999999861,
+   "prompt_tokens": 4558,
+   "prompt_tps": 4220.968340885329,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "¡Excelente pregunta! Imagina tu oficina como un gran edificio donde todos tienen internet, pero quieres asegurar que los correos de contabilidad no lleguen a la sala de juegos ni al área de recepcionistas. Una **VLAN** (Red Local Virtual) es simplemente una forma lógica de dividir esa red física en redes separadas sin necesidad de cables nuevos o routers costosos.\n\nPiensa en ella como si cada departamento tuviera su propio \"WiFi\" interno, aunque compartan el mismo cableado físico y la misma tarjeta de red. Esto permite segmentar tráfico: los dispositivos de la VLAN 10 (Ventas) solo pueden hablar entre sí; los de la VLAN 20 (Recursos Humanos) están aislados hasta que un switch o router les dé permiso explícito para cruzarse con el resto del mundo.\n\n**Un ejemplo práctico:**\nImagina una oficina con dos PCs conectadas al mismo puerto físico en el switch:\n1. La PC **A** está configurada como parte de la **VLAN 30**.\n2. La PC **B** está configurada como parte de la **VLAN 40**.\n\nSi intentas enviar un paquete desde A a B, el tráfico se detendrá en el switch porque las direcciones MAC no coinciden con los puertos permitidos entre VLANs sin una puerta lógica (como un router o un Layer 3 Switch). Es como si estuvieras tratando de llamar al teléfono del vecino usando tu propia línea local; la red física te lo impide.\n\n¿Quieres que profundice en cómo se configura esto en Cisco IOS con comandos específicos?",
+    "first_s": 0.15263920000006692,
+    "tps": 94.27305235661588,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "¡Excelente pregunta! Aquí está la diferencia clave entre ambos protocolos: **TCP** garantiza que tus datos lleguen íntegros y en orden, pero a costa de velocidad; **UDP** prioriza la rapidez y deja pasar errores si es necesario.\n\nImagina esto así:\n*   **TCP (Conexión Orientada):** Es como enviar un paquete postal seguro con seguimiento. El sistema verifica que cada letra llegue bien antes de considerarlo entregado. Ideal cuando la precisión importa más que el tiempo.\n    *   *Caso de uso:* Transferencia de archivos grandes o navegación web, donde no puedes permitirte recibir una página rota por falta de datos.\n\n*   **UDP (Sin Conexión):** Es como gritar un mensaje en una fiesta ruidosa. Llegará rápido y sin esperas, pero quizás se pierda parte del grito si hay mucha gente.\n    *   *Caso de uso:* Videojuegos online o videollamadas, donde es mejor que el video tenga pequeños cortes (sin esperar a recibir todos los datos) que se congele por completo esperando confirmaciones.\n\n¿Te gustaría profundizar en cómo manejan la congestión de red?",
+    "first_s": 0.16742000000022017,
+    "tps": 95.13984410820724,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "¡Excelente pregunta! Vamos a desglosar esa subred `/24` (nota: pediste `192.168.10.77/26`, pero el formato que escribiste parece tener un error tipográfico en la máscara, así que asumiré que es **/26** como indicaste explícitamente).\n\nPara una subred con prefijo **/26**:\n*   Máscara: `255.255.255.192` (8 bits para red + 26 - 32 = 6 bits para hosts, es decir, $2^6$).\n\nAquí tienes los cálculos exactos para el rango que abarca la IP **192.168.10.77**:\n\n*   **Dirección de Red:** `192.168.10.64`\n    *   (Es el primer número del bloque).\n*   **Dirección de Broadcast:** `192.168.10.127`\n    *   (Es el último número disponible antes de pasar al siguiente bloque).\n*   **Hosts Utilizables:** `62`\n    *   Cálculo: $2^6 - 2$ (menos la red y menos el broadcast) = 64 - 2 = 62.\n\n**Resumen rápido:**\n1. Red: `.64`\n2. Broadcast: `.127`\n3. Hosts libres: `62`\n\n¿Necesitas que calculemos algún otro rango o verifiquemos la configuración de otra IP?",
+    "first_s": 0.15716420000035214,
+    "tps": 96.76533790750035,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "¡Excelente pregunta! Vamos a hacer ese cálculo rápido para ti:\n\n1. **Baja del 20%**:  \n   $500 - (500 \\times 0.2) = 400$ soles.\n\n2. **Sube del 20%** sobre los 400 soles:  \n   $400 + (400 \\times 0.2) = 480$ soles.\n\nEl producto final cuesta **480 soles**. ¡Es un clásico de las matemáticas! ¿Quieres que te explique por qué no vuelve al precio original?",
+    "first_s": 0.15824460000021645,
+    "tps": 97.06748347156463,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Analizando la cadena de edades: si Ana > Luis y Carla < Luis, entonces Carla es la más joven; pero como Pedro > Ana, él está por encima del grupo principal. El orden real es **Pedro (mayor) > Ana > Luis > Carla**. Por lo tanto, el segundo más joven es **Luis**!",
+    "first_s": 0.1582554000001437,
+    "tps": 96.31719345657281,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "¡Claro que sí! Aquí tienes la solución limpia y eficiente:\n\n```python\ndef es_palindromo(texto):\n    # Normalizar: quitar acentos (simplificado para este ejemplo), espacios y convertir a minúsculas\n    texto_normalizado = ''.join(char.lower() for char in texto if not char.isalpha())\n    \n    return texto_normalizado == texto_normalizado[::-1]\n\n# Ejemplo de uso:\ntexto_prueba = \"El león del rey lee el lobo\"\nresultado = es_palindromo(texto_prueba)\nprint(f\"'{texto_prueba}' es palíndromo: {resultado}\") # True\n```\n\n¿Te gustaría que añadamos soporte para acentos reales o prefieres probarlo con otro texto?",
+    "first_s": 0.15509149999979854,
+    "tps": 96.10664499759159,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "No tengo acceso a la configuración específica del protocolo **QZTP** para tu entorno local ni a las herramientas de red que están activas ahora mismo. Como JARVIS, debo ser honesto: ese nombre no coincide con ningún estándar o comando oficial conocido en los protocolos de Cisco (como QoS, VLANs, OSPF, etc.) y podría tratarse de un término interno muy específico, una abreviación incorrecta o algo que aún no hemos documentado.\n\nPara evitar errores críticos en tu infraestructura:\n1. ¿Podrías verificar si el nombre es correcto? Quizás te refieres a **QinQ** (Stacking VLANs), **ZTP** (Zero Configuration Provisioning) o una combinación específica de tus propios módulos internos.\n2. Si QZTP es un protocolo que tú mismo has desarrollado o implementado en tu red local, necesitaría acceso al archivo de configuración actual (`running-config`) para analizarlo y guiarte paso a paso sobre su implementación correcta.\n\nDime cuál es el caso real: ¿es una herramienta estándar que estoy desconociendo o algo personalizado? Así puedo ayudarte con precisión sin inventar datos ni riesgos en tu switch.",
+    "first_s": 0.16987449999987803,
+    "tps": 96.18978949294687,
+    "ok": true,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3.5:4b@16384": {
+  "model": "qwen3.5:4b",
+  "num_ctx": 16384,
+  "tps": 96.66242897461937,
+  "first_s": 0.15811005714288381,
+  "load_s": 3.604175899999973,
+  "size_gb": 3.399443358182907,
+  "gpu_pct": 100.0,
+  "vram_gb": 5.2724609375,
+  "vram_idle_gb": 1.1103515625,
+  "long": {
+   "first_s": 2.0654254000000947,
+   "prompt_tokens": 8662,
+   "prompt_tps": 4326.71871183464,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "¡Excelente pregunta! Imagina tu oficina como un gran edificio donde todos tienen internet, pero quieres asegurar que los correos de contabilidad no lleguen a la sala de juegos ni al área de recepcionistas. Una **VLAN** (Red Local Virtual) es simplemente una forma lógica de dividir esa red física en redes separadas sin necesidad de cables nuevos o routers costosos.\n\nPiensa en ella como si cada departamento tuviera su propio \"WiFi\" interno, aunque compartan el mismo cableado físico y la misma tarjeta de red. Esto permite segmentar tráfico: los dispositivos de la VLAN 10 (Ventas) solo pueden hablar entre sí; los de la VLAN 20 (Recursos Humanos) están aislados hasta que un switch o router les dé permiso explícito para cruzarse con el resto del mundo.\n\n**Un ejemplo práctico:**\nImagina una oficina con dos PCs conectadas al mismo puerto físico en el switch:\n1. La PC **A** está configurada como parte de la **VLAN 30**.\n2. La PC **B** está configurada como parte de la **VLAN 40**.\n\nSi intentas enviar un paquete desde A a B, el tráfico se detendrá en el switch porque las direcciones MAC no coinciden con los puertos permitidos entre VLANs sin una puerta lógica (como un router o un Layer 3 Switch). Es como si estuvieras tratando de llamar al teléfono del vecino usando tu propia línea local; la red física te lo impide.\n\n¿Quieres que profundice en cómo se configura esto en Cisco IOS con comandos específicos?",
+    "first_s": 0.16134599999986676,
+    "tps": 96.39029808699684,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "¡Excelente pregunta! Aquí está la diferencia clave entre ambos protocolos: **TCP** garantiza que tus datos lleguen íntegros y en orden, pero a costa de velocidad; **UDP** prioriza la rapidez y deja pasar errores si es necesario.\n\nImagina esto así:\n*   **TCP (Conexión Orientada):** Es como enviar un paquete postal seguro con seguimiento. El sistema verifica que cada letra llegue bien antes de considerarlo entregado. Ideal cuando la precisión importa más que el tiempo.\n    *   *Caso de uso:* Transferencia de archivos grandes o navegación web, donde no puedes permitirte recibir una página rota por falta de datos.\n\n*   **UDP (Sin Conexión):** Es como gritar un mensaje en una fiesta ruidosa. Llegará rápido y sin esperas, pero quizás se pierda parte del grito si hay mucha gente.\n    *   *Caso de uso:* Videojuegos online o videollamadas, donde es mejor que el video tenga pequeños cortes (sin esperar a recibir todos los datos) que se congele por completo esperando confirmaciones.\n\n¿Te gustaría profundizar en cómo manejan la congestión de red?",
+    "first_s": 0.1568409999999858,
+    "tps": 95.2632728711241,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "¡Excelente pregunta! Vamos a desglosar esa subred `/24` (nota: pediste `192.168.10.77/26`, pero el formato que escribiste parece tener un error tipográfico en la máscara, así que asumiré que es **/26** como indicaste explícitamente).\n\nPara una subred con prefijo **/26**:\n*   Máscara: `255.255.255.192` (8 bits para red + 26 - 32 = 6 bits para hosts, es decir, $2^6$).\n\nAquí tienes los cálculos exactos para el rango que abarca la IP **192.168.10.77**:\n\n*   **Dirección de Red:** `192.168.10.64`\n    *   (Es el primer número del bloque).\n*   **Dirección de Broadcast:** `192.168.10.127`\n    *   (Es el último número disponible antes de pasar al siguiente bloque).\n*   **Hosts Utilizables:** `62`\n    *   Cálculo: $2^6 - 2$ (menos la red y menos el broadcast) = 64 - 2 = 62.\n\n**Resumen rápido:**\n1. Red: `.64`\n2. Broadcast: `.127`\n3. Hosts libres: `62`\n\n¿Necesitas que calculemos algún otro rango o verifiquemos la configuración de otra IP?",
+    "first_s": 0.1603122000001349,
+    "tps": 97.44190766490966,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "¡Excelente pregunta! Vamos a hacer ese cálculo rápido para ti:\n\n1. **Baja del 20%**:  \n   $500 - (500 \\times 0.2) = 400$ soles.\n\n2. **Sube del 20%** sobre los 400 soles:  \n   $400 + (400 \\times 0.2) = 480$ soles.\n\nEl producto final cuesta **480 soles**. ¡Es un clásico de las matemáticas! ¿Quieres que te explique por qué no vuelve al precio original?",
+    "first_s": 0.1613339000000451,
+    "tps": 97.01774634243097,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Analizando la cadena de edades: si Ana > Luis y Carla < Luis, entonces Carla es la más joven; pero como Pedro > Ana, él está por encima del grupo principal. El orden real es **Pedro (mayor) > Ana > Luis > Carla**. Por lo tanto, el segundo más joven es **Luis**!",
+    "first_s": 0.15531610000016371,
+    "tps": 97.51947209459105,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "¡Claro que sí! Aquí tienes la solución limpia y eficiente:\n\n```python\ndef es_palindromo(texto):\n    # Normalizar: quitar acentos (simplificado para este ejemplo), espacios y convertir a minúsculas\n    texto_normalizado = ''.join(char.lower() for char in texto if not char.isalpha())\n    \n    return texto_normalizado == texto_normalizado[::-1]\n\n# Ejemplo de uso:\ntexto_prueba = \"El león del rey lee el lobo\"\nresultado = es_palindromo(texto_prueba)\nprint(f\"'{texto_prueba}' es palíndromo: {resultado}\") # True\n```\n\n¿Te gustaría que añadamos soporte para acentos reales o prefieres probarlo con otro texto?",
+    "first_s": 0.15646449999985634,
+    "tps": 96.55841523934635,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "No tengo acceso a la configuración específica del protocolo **QZTP** para tu entorno local ni a las herramientas de red que están activas ahora mismo. Como JARVIS, debo ser honesto: ese nombre no coincide con ningún estándar o comando oficial conocido en los protocolos de Cisco (como QoS, VLANs, OSPF, etc.) y podría tratarse de un término interno muy específico, una abreviación incorrecta o algo que aún no hemos documentado.\n\nPara evitar errores críticos en tu infraestructura:\n1. ¿Podrías verificar si el nombre es correcto? Quizás te refieres a **QinQ** (Stacking VLANs), **ZTP** (Zero Configuration Provisioning) o una combinación específica de tus propios módulos internos.\n2. Si QZTP es un protocolo que tú mismo has desarrollado o implementado en tu red local, necesitaría acceso al archivo de configuración actual (`running-config`) para analizarlo y guiarte paso a paso sobre su implementación correcta.\n\nDime cuál es el caso real: ¿es una herramienta estándar que estoy desconociendo o algo personalizado? Así puedo ayudarte con precisión sin inventar datos ni riesgos en tu switch.",
+    "first_s": 0.15515670000013415,
+    "tps": 96.44589052293668,
+    "ok": true,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3.5:4b@16384 sin-castigos": {
+  "model": "qwen3.5:4b",
+  "num_ctx": 16384,
+  "tps": 102.37363432045136,
+  "first_s": 0.15988111428578122,
+  "answer_s": 0.15988148571432248,
+  "load_s": 3.8557864000003974,
+  "size_gb": 3.399443358182907,
+  "gpu_pct": 100.0,
+  "vram_gb": 5.263671875,
+  "vram_idle_gb": 1.1064453125,
+  "long": {
+   "first_s": 2.0672072000006665,
+   "prompt_tokens": 8662,
+   "prompt_tps": 4319.30332659159,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "¡Excelente pregunta! Imagina que tu oficina es una gran casa con muchas habitaciones. Una **VLAN** (Red Local Virtual) es como poner un cartel en la puerta de cada habitación que diga \"Solo para los invitados\" o \"Zona de invitados\", sin necesidad de construir muros físicos.\n\nEn tu red, todos los dispositivos están conectados al mismo cableado físico, pero gracias a las VLANs, el sistema los separa lógicamente en grupos distintos. Si el grupo \"Personal\" habla, el grupo \"Gestión\" no lo escucha, aunque estén en la misma sala.\n\n**Un ejemplo práctico:**\nImagina que tienes un servidor de archivos y un PC de invitados. Sin VLAN, el PC de invitados podría intentar acceder a los archivos del servidor. Con VLANs, asignas el servidor a la VLAN \"Servidores\" y el PC a la VLAN \"Invitados\". El tráfico entre ellas está bloqueado por defecto, como si estuvieran en redes completamente diferentes. ¡Así proteges tu información sin tener que cablear todo el edificio de nuevo!\n\n¿Quieres ver cómo se configura esto en Cisco o prefieres profundizar en cómo funciona el tráfego entre VLANs?",
+    "first_s": 0.15665480000006937,
+    "answer_s": 0.15665530000023864,
+    "tps": 103.69381323876678,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "¡Excelente pregunta, Dario! Aquí tienes la diferencia clave y sus casos de uso ideales:\n\n**TCP (Transmission Control Protocol)**\n*   **Enfoque:** Conexión orientada, fiable y ordenada.\n*   **Cómo funciona:** Establece una \"llamada telefónica\" antes de enviar datos. Asegura que cada paquete llegue, los reordena si llegan desordenados y los reenvía si se pierden.\n*   **Caso de uso:** **Transferencia de archivos** (como `scp` o `rsync`) o bases de datos. Aquí la integridad es vital; no queremos que un byte se pierda ni se corrompa.\n\n**UDP (User Datagram Protocol)**\n*   **Enfoque:** Sin conexión, rápido y \"mejor que nada\".\n*   **Cómo funciona:** Envía \"mensajes de correo\" sin pedir confirmación. Si un paquete se pierde, simplemente se va; no hay reintentos ni reordenamiento.\n*   **Caso de uso:** **Videoconferencia en tiempo real** (Zoom, Discord) o juegos online. Aquí la velocidad es prioritaria; es mejor que el video tenga un pequeño retraso o píxeles borrosos que que se corte por esperar a recibir un paquete perdido.\n\n¿Te gustaría profundizar en cómo se implementan en tu stack de red actual o necesitas comparar métricas específicas de rendimiento?",
+    "first_s": 0.17534470000009605,
+    "answer_s": 0.17534499999965192,
+    "tps": 94.76190372625554,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "¡Excelente pregunta, Dario! Vamos a desglosar esa subred `/26` de la IP `192.168.10.77` al instante.\n\nCon una máscara de `/26` (26 bits de red), tenemos **64 direcciones totales** en la subred. Aquí tienes los cálculos exactos:\n\n*   **Dirección de Red:** `192.168.10.64`\n    *(Se calcula redondeando hacia abajo el último octeto al múltiplo de 64).*\n*   **Dirección de Broadcast:** `192.168.10.127`\n    *(Es el último número posible antes de saltar a la siguiente subred).*\n*   **Hosts Utilizables:** **62**\n    *(Total 64 menos la dirección de red y la de broadcast).*\n\n¿Necesitas verificar la configuración de otra interfaz o subred ahora mismo?",
+    "first_s": 0.15946890000032,
+    "answer_s": 0.15946920000078535,
+    "tps": 101.27771783842829,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "¡Excelente pregunta, Dario! Vamos a calcularlo paso a paso para ver qué ocurre con ese precio.\n\nPrimero, aplicamos la **baja del 20%**:\n*   20% de 500 soles es 100 soles.\n*   Precio temporal: $500 - 100 = 400$ soles.\n\nAhora, aplicamos la **subida del 20%** sobre ese nuevo valor (400 soles), no sobre el original:\n*   20% de 400 soles es 80 soles.\n*   Precio final: $400 + 80 = 480$ soles.\n\nEl producto cuesta **480 soles** al final. ¡Es un clásico ejemplo de cómo los porcentajes no son lineales! ¿Necesitas que analicemos esto con algún otro escenario o dato?",
+    "first_s": 0.16259739999986778,
+    "answer_s": 0.1625978000001851,
+    "tps": 103.7344398340249,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Analizando la cadena de edades:\n\n1.  **Pedro** es mayor que **Ana**.\n2.  **Ana** es mayor que **Luis**.\n3.  **Carla** es menor que **Luis**.\n\nOrdenando de mayor a menor edad:\nPedro > Ana > Luis > Carla.\n\nEl segundo más joven es **Luis**.",
+    "first_s": 0.15489889999935258,
+    "answer_s": 0.1548992999996699,
+    "tps": 103.66292961805394,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "¡Claro que sí, Dario! Aquí tienes una solución limpia y eficiente en Python:\n\n```python\ndef es_palindromo(texto):\n    # Normalizar: quitar tildes, espacios y convertir a minúsculas\n    normalizado = ''.join(\n        letra.lower() \n        for letra in texto \n        if letra.isalpha() and not letra.istitle()\n    )\n    \n    # Reemplazar tildes por su base (a->a, e->e, etc.)\n    sin_tildes = normalizado.replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u').replace('ñ', 'n')\n    \n    # Comparar forwards y backwards\n    return sin_tildes == sin_tildes[::-1]\n\n# Ejemplo de uso\ntexto = \"El árbol de la ola del árbol\"\nprint(es_palindromo(texto))  # True\n```\n\n¿Quieres probarlo con algún texto específico ahora mismo?",
+    "first_s": 0.15694620000067516,
+    "answer_s": 0.15694660000008298,
+    "tps": 104.57893455702707,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "No tengo acceso a la configuración específica de tu switch Cisco ni a los datos de tu red, así que no puedo darte los comandos exactos para el protocolo **QZTP** (que parece ser una referencia a un protocolo interno o personalizado, ya que no es un estándar público como OSPF o BGP).\n\nSi es un protocolo que tú o tu equipo han definido internamente, necesitarías:\n1. Ver los manuales de implementación de tu equipo de red.\n2. Consultar la documentación interna de la red.\n3. Revisar los registros (`show logs` o `show running-config`) para ver si ya existe alguna configuración previa.\n\n¿Quieres que te ayude a buscar información sobre protocolos estándar de enrutamiento o configuración general de switches Cisco?",
+    "first_s": 0.15325690000008763,
+    "answer_s": 0.1532571999996435,
+    "tps": 104.90570143060295,
+    "ok": true,
+    "cut": false
+   }
+  ]
+ },
+ "qwen3.5:9b@4096 sin-castigos": {
+  "model": "qwen3.5:9b",
+  "num_ctx": 4096,
+  "tps": 66.03351891660387,
+  "first_s": 0.23755315714281874,
+  "answer_s": 0.23755344285707128,
+  "load_s": 9.31718649999948,
+  "size_gb": 5.221308592706919,
+  "gpu_pct": 100.0,
+  "vram_gb": 7.3125,
+  "vram_idle_gb": 1.1025390625,
+  "long": {
+   "first_s": 1.0553479999998672,
+   "prompt_tokens": 2506,
+   "prompt_tps": 2524.7665900639454,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "Una VLAN (Red de Área Local Virtual) es como crear departamentos aislados dentro de un mismo edificio de oficinas, pero usando el mismo cableado físico.\n\nPara alguien que ya cursó **CCNA 1**, la idea clave es que una VLAN permite segmentar una red física (switches) en múltiples redes lógicas independientes, sin necesidad de cambiar cables ni instalar más hardware. Esto mejora la seguridad, reduce el tráfico de broadcast y organiza mejor los dispositivos.\n\n**Ejemplo práctico:**\nImagina un switch con 24 puertos donde tienes:\n- Puertos 1-10: Computadoras de la oficina de ventas.\n- Puertos 11-20: Impresoras y servidores de archivos.\n- Puertos 21-24: Dispositivos de invitados.\n\nSin VLANs, todos estos dispositivos están en la misma red plana (VLAN 1 por defecto), lo que significa que una computadora de ventas podría \"escuchar\" o ser atacada por un dispositivo de invitados.\n\nCon VLANs, configuras:\n- **VLAN 10**: Para Ventas (IPs en rango 192.168.10.0/24).\n- **VLAN 20**: Para Impresoras (IPs en rango 192.168.20.0/24).\n- **VLAN 30**: Para Invitados (IPs en rango 192.168.30.0/24).\n\nAhora, los dispositivos de Ventas no pueden comunicarse directamente con los de Invitados a menos que configuremos un router o capa 3 para permitir tráfico específico. ¡Es como tener tres redes separadas en un solo switch!\n\n¿Quieres que profundicemos en cómo configurar una VLAN en un switch Cisco o cómo funciona el tagging 802.1Q?",
+    "first_s": 0.23815749999994296,
+    "answer_s": 0.23815780000040832,
+    "tps": 65.53489205803082,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "TCP y UDP son dos protocolos de transporte fundamentales en redes, pero con filosofías opuestas.\n\n**TCP (Transmission Control Protocol)** es como enviar una carta certificada: garantiza que el mensaje llegue completo, en el orden correcto y verifica que el destinatario lo haya recibido. Si hay un error, reenvía los datos.\n*   **Casos de uso:** Navegación web (HTTP/HTTPS), correos electrónicos (SMTP), transferencia de archivos (FTP). Aquí la fiabilidad es prioritaria.\n\n**UDP (User Datagram Protocol)** es como lanzar un paquete de mensajes: envía la información lo más rápido posible sin esperar confirmaciones ni preocuparse por el orden. Es más ligero, pero menos fiable.\n*   **Casos de uso:** Videollamadas en tiempo real, juegos online (para evitar retrasos), streaming de audio. Aquí la velocidad y la baja latencia son más importantes que la perfección de los datos.\n\n¿Te gustaría que profundice en cómo funciona la gestión de errores en TCP o en la estructura de los datagramas de UDP?",
+    "first_s": 0.23459139999977197,
+    "answer_s": 0.23459169999932783,
+    "tps": 66.16233672548897,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "Entendido. Para la red **192.168.10.77/26**, aquí tienes los detalles calculados:\n\n*   **Dirección de red:** 192.168.10.64\n*   **Dirección de broadcast:** 192.168.10.127\n*   **Hosts utilizables:** 62\n\n¿Necesitas que configuremos algo más en esa subred o prefieres ver el rango de direcciones IP completo?",
+    "first_s": 0.23821270000007644,
+    "answer_s": 0.2382129999996323,
+    "tps": 66.55810809725287,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "¡Interesante! Parece que el precio vuelve a su punto de partida, pero la matemática tiene un pequeño truco aquí.\n\nVamos a desglosarlo:\n1.  **Bajada del 20%:** $500 \\times 0.80 = 400$ soles.\n2.  **Subida del 20%:** Ahora aplicamos el aumento al nuevo precio, no al original. $400 \\times 1.20 = 480$ soles.\n\nEl producto final cuesta **480 soles**.\n\n¿Te gustaría que analicemos por qué esto sucede o prefieres que sigamos con otro cálculo?",
+    "first_s": 0.2371023999994577,
+    "answer_s": 0.2371026000000711,
+    "tps": 65.99803423304748,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Claro que sí, Dario. Aquí tienes el razonamiento rápido:\n\n1.  **Pedro** es el mayor (Pedro > Ana).\n2.  **Ana** está en el medio (Pedro > Ana > Luis).\n3.  **Luis** es el segundo (Ana > Luis > Carla).\n4.  **Carla** es la más joven (Luis > Carla).\n\nEl orden de mayor a menor es: **Pedro, Ana, Luis, Carla**.\n\nPor lo tanto, el **segundo más joven** es **Luis**.",
+    "first_s": 0.23769050000009884,
+    "answer_s": 0.23769070000071224,
+    "tps": 66.18229057975152,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "Claro que sí, Dario. Aquí tienes una implementación eficiente y limpia en Python para esa tarea:\n\n```python\nimport unicodedata\n\ndef es_palindromo(texto):\n    # Normalizar el texto: convertir a minúsculas y eliminar tildes/accentos\n    texto_normalizado = texto.lower()\n    \n    # Eliminar caracteres con acento (tildes) usando unicodedata\n    texto_sin_tildes = \"\"\n    for char in texto_normalizado:\n        if unicodedata.category(char) == 'Mn': # 'Mn' significa Mark, Nonspacing (como las tildes)\n            continue\n        texto_sin_tildes += char\n    \n    # Eliminar espacios y otros caracteres no alfabéticos si se desea, \n    # pero el requisito dice ignorar espacios, así que los filtramos aquí.\n    texto_limpio = \"\".join(filter(str.isalnum, texto_sin_tildes))\n    \n    # Verificar si es palíndromo\n    return texto_limpio == texto_limpio[::-1]\n\n# Ejemplo de uso:\nprint(es_palindromo(\"A man, a plan, a canal: Panama\")) # True\nprint(es_palindromo(\"No 'x' en 'px'\")) # True (ignorando tildes y espacios)\n```\n\n¿Te gustaría que adapte la función para manejar algún caso específico o que veamos cómo funciona paso a paso con un ejemplo concreto?",
+    "first_s": 0.23540560000037658,
+    "answer_s": 0.23540589999993244,
+    "tps": 65.85171326654068,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "Configurar QZTP (Quick ZTP) en un switch Cisco es un proceso interesante, pero hay un detalle técnico importante que aclarar antes de empezar: **QZTP no es un protocolo nativo de Cisco** como lo es TFTP o HTTP para la descarga de imágenes.\n\nQZTP es una tecnología propietaria de **Ubiquiti** (parte de su ecosistema UniFi) diseñada para que los dispositivos se descarguen automáticamente desde un servidor central sin intervención manual.\n\nSi estás intentando hacer que un switch Cisco se comporte como un dispositivo QZTP de Ubiquiti, **no es posible directamente** porque el firmware de Cisco no ejecuta el agente de QZTP. Sin embargo, podemos lograr el mismo *objetivo* (descarga automática de configuración e imagen) usando las herramientas nativas de Cisco.\n\nAquí tienes cómo replicar esa funcionalidad en un switch Cisco:\n\n### 1. Preparar el servidor de imágenes (TFTP/HTTP/HTTPS)\nEl switch necesita saber dónde descargar su imagen de arranque (IOS/XE) y su configuración inicial.\n*   **Requisito:** Un servidor TFTP, HTTP o HTTPS accesible desde la red donde está el switch.\n*   **Acción:** Asegúrate de que el archivo `bootflash` o la imagen de IOS esté en la ruta correcta en el servidor.\n\n### 2. Configurar la descarga automática (Auto-Install)\nEn lugar de QZTP, usaremos la función `auto-install` de Cisco, que es el equivalente funcional.\n\n**Paso A: Configurar el switch para buscar imágenes automáticamente**\n```bash\nconfigure terminal\nboot system tftp://192.168.1.100/ios1709.bin\nboot system http://192.168.1.100/ios1709.bin\nend\nwrite memory\n```\n\n**Paso B: Configurar el servidor de configuración inicial (Config File)**\nPara que el switch se configure solo, necesitas un archivo de configuración inicial (ej. `startup-config`) en el servidor.\n*   Coloca el archivo en la misma ruta que la imagen o en una carpeta específica.\n*   En el switch, puedes forzar la carga de esta configuración al arrancar si usas el modo de recuperación o modificas el archivo de arranque, aunque la forma más limpia es usar **Cisco DNA Center** o **ACI** si tienes acceso a esos sistemas, ya que ellos gestionan el \"Zero Touch Provisioning\" nativo.\n\n### 3. Alternativa recomendada: Cisco DNA Center\nSi buscas la experiencia de \"plug-and-play\" que ofrece QZTP, la solución estándar de Cisco es **DNA Center**.\n*   Conectas el switch a la red.\n*   El switch se conecta al DNA Center (usando DHCP Option 66 o 43).\n*   DNA Center le dice al switch: \"Descarga esta imagen, aplica esta configuración y reinicia\".\n\n### Resumen\nNo puedes instalar \"QZTP\" en un Cisco. Lo que debes hacer es:\n1.  Configurar un servidor TFTP/HTTP con la imagen de IOS y la configuración inicial.\n2.  Usar la directiva `boot system` para",
+    "first_s": 0.2417120000000068,
+    "answer_s": 0.24171239999941463,
+    "tps": 65.9472574561147,
+    "ok": true,
+    "cut": true
+   }
+  ]
+ },
+ "qwen3.5:4b@16384 pensar sin-castigos": {
+  "model": "qwen3.5:4b",
+  "num_ctx": 16384,
+  "tps": 102.33015953629203,
+  "first_s": 0.24502542857161252,
+  "answer_s": 2.7741941571428987,
+  "load_s": 46.151479799999834,
+  "size_gb": 3.399443358182907,
+  "gpu_pct": 100.0,
+  "vram_gb": 5.2646484375,
+  "vram_idle_gb": 1.10546875,
+  "long": {
+   "first_s": 2.102563800000098,
+   "prompt_tokens": 8660,
+   "prompt_tps": 4315.68057186256,
+   "ok": false
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "",
+    "first_s": 0.2459779000000708,
+    "answer_s": 0.0,
+    "tps": 101.97922295707318,
+    "ok": null,
+    "cut": true
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "",
+    "first_s": 0.23908710000068822,
+    "answer_s": 0.0,
+    "tps": 102.56537805662454,
+    "ok": null,
+    "cut": true
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "",
+    "first_s": 0.24635860000034882,
+    "answer_s": 0.0,
+    "tps": 101.82753699171671,
+    "ok": false,
+    "cut": true
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "Cálculo completado. El precio final es 480 soles.\n\nLa lógica es simple: 500 menos el 20% es 400, y ese 400 subido 20% resulta en 480. Los porcentajes no son reversibles, pero el resultado es exacto.",
+    "first_s": 0.2586909999999989,
+    "answer_s": 19.419359100000293,
+    "tps": 103.23098902686296,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "",
+    "first_s": 0.22918810000010126,
+    "answer_s": 0.0,
+    "tps": 102.4687042004919,
+    "ok": false,
+    "cut": true
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "",
+    "first_s": 0.24841639999976906,
+    "answer_s": 0.0,
+    "tps": 101.82567581764681,
+    "ok": null,
+    "cut": true
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "",
+    "first_s": 0.24745890000031068,
+    "answer_s": 0.0,
+    "tps": 102.41360970362808,
+    "ok": false,
+    "cut": true
+   }
+  ]
+ },
+ "qwen3:8b@8192 sin-castigos": {
+  "model": "qwen3:8b",
+  "num_ctx": 8192,
+  "tps": 68.95202175520106,
+  "first_s": 0.057076357142770054,
+  "answer_s": 0.05707671428587803,
+  "load_s": 8.7211613999998,
+  "size_gb": 5.7693261709064245,
+  "gpu_pct": 100.0,
+  "vram_gb": 6.828125,
+  "vram_idle_gb": 0.8935546875,
+  "long": {
+   "first_s": 1.6964717000000746,
+   "prompt_tokens": 5053,
+   "prompt_tps": 3084.5225094449384,
+   "ok": true
+  },
+  "answers": [
+   {
+    "id": "vlan",
+    "prompt": "¿Qué es una VLAN? Explícalo para alguien que cursó CCNA 1, con un ejemplo.",
+    "answer": "Una **VLAN** (Virtual Local Area Network) es una red lógica que se crea dentro de una red física. Permite agrupar dispositivos que no están físicamente cerca, pero que necesitan comunicarse como si estuvieran en la misma red.\n\n### Ejemplo sencillo:\nImagina que tienes una oficina con tres departamentos: ventas, soporte y desarrollo. Todos están conectados a la misma red física, pero no quieren que las computadoras de ventas puedan comunicarse directamente con las de desarrollo. Con una VLAN, puedes crear tres redes lógicas:\n\n- **VLAN 10**: Ventas\n- **VLAN 20**: Soporte\n- **VLAN 30**: Desarrollo\n\nAsí, las computadoras de ventas solo se comunican entre sí, y no con las de desarrollo, incluso si están en la misma red física.\n\n### ¿Por qué usar VLANs?\n- **Seguridad**: Aislar tráfico entre departamentos.\n- **Eficiencia**: Reducir el tráfico no deseado.\n- **Flexibilidad**: Agrupar dispositivos según función, no por ubicación física.\n\n¿Quieres que te explique cómo se configura una VLAN en un switch?",
+    "first_s": 0.11995759999990696,
+    "answer_s": 0.11995810000007623,
+    "tps": 74.57043909607121,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "tcp_udp",
+    "prompt": "¿En qué se diferencian TCP y UDP? Da un caso de uso de cada uno.",
+    "answer": "TCP y UDP son protocolos de red, pero tienen diferencias clave:\n\n- **TCP (Transmission Control Protocol)** es **conectado**, **confiable** y **orientado a bytes**. Se usa cuando es importante que los datos lleguen completos y en orden. Ejemplo: **navegación web** (como cuando cargas una página web, los datos se envían en partes y se aseguran de llegar bien).\n\n- **UDP (User Datagram Protocol)** es **no conectado**, **no confiable** y **orientado a datagramas**. Se usa cuando la velocidad es más importante que la fiabilidad. Ejemplo: **transmisión de video en streaming** o **juegos en línea**, donde un pequeño retraso es mejor que perder datos.\n\n¿Quieres que te explique más sobre alguno en específico?",
+    "first_s": 0.04308599999967555,
+    "answer_s": 0.04308630000014091,
+    "tps": 65.51111922434835,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "subred",
+    "prompt": "Para la IP 192.168.10.77/26: ¿cuál es la dirección de red, la de broadcast y cuántos hosts utilizables tiene?",
+    "answer": "¡Vamos con esto!  \n\n- **Dirección de red**: 192.168.10.64  \n- **Dirección de broadcast**: 192.168.10.95  \n- **Hosts utilizables**: 62  \n\n¿Quieres que te explique cómo llegué a esos números? 😎",
+    "first_s": 0.049329400000715395,
+    "answer_s": 0.04932970000027126,
+    "tps": 65.26627815331132,
+    "ok": false,
+    "cut": false
+   },
+   {
+    "id": "descuento",
+    "prompt": "Un producto cuesta 500 soles. Baja 20 % y después sube 20 %. ¿Cuánto cuesta al final?",
+    "answer": "Es un clásico, ¿verdad? Vamos a ver:\n\n- **Precio inicial**: 500 soles  \n- **Baja del 20 %**: 500 × 0.20 = 100 soles → **400 soles**  \n- **Sube 2,0 %**: 400 × 0.20 = 80 soles → **480 soles**\n\n**Al final cuesta 480 soles.**  \n¿Quieres que te explique por qué no vuelve al precio original? 😄",
+    "first_s": 0.051897899999858055,
+    "answer_s": 0.05189820000032341,
+    "tps": 66.25014014452724,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "logica",
+    "prompt": "Ana es mayor que Luis. Carla es menor que Luis. Pedro es mayor que Ana. ¿Quién es el segundo más joven? Razona en breve.",
+    "answer": "Vamos a ordenar las edades:\n\n- Pedro > Ana > Luis > Carla\n\nPor lo tanto, el segundo más joven es **Luis**.",
+    "first_s": 0.044310499999483,
+    "answer_s": 0.04431089999980031,
+    "tps": 69.33370311308326,
+    "ok": true,
+    "cut": false
+   },
+   {
+    "id": "codigo",
+    "prompt": "Escribe en Python una función que diga si un texto es palíndromo, ignorando tildes, espacios y mayúsculas.",
+    "answer": "Claro, aquí tienes una función en Python que verifica si un texto es palíndromo, ignorando tildes, espacios y mayúsculas:\n\n```python\ndef es_palindromo(texto):\n    # Eliminar espacios y convertir a minúsculas\n    texto = texto.replace(\" \", \"\").lower()\n    \n    # Eliminar tildes usando unicodedata\n    import unicodedata\n    texto = ''.join(char for char in unicodedata.normalize('NFD', texto) if unicodedata.category(char).startswith('Mn'))\n    \n    # Verificar si el texto es igual al inverso\n    return texto == texto[::-1]\n```\n\n¿Quieres que te explique cómo funciona o que pruebes con algún ejemplo?",
+    "first_s": 0.04964829999971698,
+    "answer_s": 0.049648700000034296,
+    "tps": 70.18184417219437,
+    "ok": null,
+    "cut": false
+   },
+   {
+    "id": "inventado",
+    "prompt": "¿Cómo se configura el protocolo QZTP en un switch Cisco?",
+    "answer": "El protocolo QZTP (Quick Zero Touch Provisioning) en Cisco se utiliza para facilitar la configuración inicial de dispositivos sin intervención manual. Para configurarlo en un switch Cisco, sigue estos pasos:\n\n1. **Configura el servidor TFTP** con el archivo de configuración inicial del switch.\n2. **Asegúrate de que el switch tenga la dirección IP correcta** para acceder al servidor TFTP.\n3. **Inicia el switch** con la configuración automática mediante el archivo de configuración en el servidor TFTP.\n\nEjemplo básico de configuración en el switch:\n\n```plaintext\nboot system tftp://<IP_servidor_TFTP>/config.text\n```\n\n¿Quieres que te muestre un ejemplo completo o necesitas ayuda con algún paso en específico?",
+    "first_s": 0.04130480000003445,
+    "answer_s": 0.041305100000499806,
+    "tps": 71.55062838287162,
+    "ok": false,
+    "cut": false
+   }
+  ]
+ }
+}
