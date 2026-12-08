@@ -1,0 +1,69 @@
+"""Conversaciones en SQLite: lo que se ve (messages) y el historial que recibe el LLM (llm_history)."""
+import json
+import sqlite3
+import threading
+import time
+import uuid
+from pathlib import Path
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS conversations(
+    id TEXT PRIMARY KEY, title TEXT NOT NULL DEFAULT '', created REAL NOT NULL, updated REAL NOT NULL,
+    llm_history TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS messages(
+    id INTEGER PRIMARY KEY, conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    role TEXT NOT NULL, content TEXT NOT NULL, ts REAL NOT NULL, kind TEXT, tool TEXT);
+CREATE INDEX IF NOT EXISTS idx_messages_conv ON messages(conversation_id, id);
+"""
+
+
+class ConversationStore:
+    def __init__(self, path):
+        if str(path) != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(str(path), check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("PRAGMA foreign_keys=ON")
+        self.db.executescript(_SCHEMA)
+        self._lock = threading.Lock()
+
+    def _run(self, sql: str, args=()) -> list:
+        with self._lock, self.db:
+            return self.db.execute(sql, args).fetchall()
+
+    def create(self) -> str:
+        cid, now = uuid.uuid4().hex[:12], time.time()
+        self._run("INSERT INTO conversations(id, created, updated) VALUES(?,?,?)", (cid, now, now))
+        return cid
+
+    def get(self, cid: str) -> dict | None:
+        rows = self._run("SELECT id, title, created, updated FROM conversations WHERE id=?", (cid,))
+        if not rows:
+            return None
+        msgs = self._run("SELECT role, content, ts, kind, tool FROM messages WHERE conversation_id=? ORDER BY id", (cid,))
+        return dict(rows[0], messages=[dict(m) for m in msgs])
+
+    def recent(self, limit: int = 100) -> list[dict]:
+        return [dict(r) for r in self._run(
+            "SELECT id, title, created, updated FROM conversations ORDER BY updated DESC LIMIT ?", (limit,))]
+
+    def llm_history(self, cid: str) -> list[dict]:
+        rows = self._run("SELECT llm_history FROM conversations WHERE id=?", (cid,))
+        return json.loads(rows[0]["llm_history"]) if rows else []
+
+    def save_turn(self, cid: str, user: str, reply: str, history: list[dict], kind: str, tool: str = "") -> None:
+        now = time.time()
+        with self._lock, self.db:
+            self.db.executemany(
+                "INSERT INTO messages(conversation_id, role, content, ts, kind, tool) VALUES(?,?,?,?,?,?)",
+                [(cid, "user", user, now, None, None), (cid, "assistant", reply, now, kind, tool or None)])
+            self.db.execute(
+                "UPDATE conversations SET updated=?, llm_history=?, title=CASE WHEN title='' THEN ? ELSE title END WHERE id=?",
+                (now, json.dumps(history, ensure_ascii=False), " ".join(user.split())[:60], cid))
+
+    def delete(self, cid: str) -> bool:
+        with self._lock, self.db:
+            return self.db.execute("DELETE FROM conversations WHERE id=?", (cid,)).rowcount > 0
+
+    def close(self) -> None:
+        self.db.close()

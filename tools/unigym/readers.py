@@ -95,6 +95,8 @@ def _valid_iso(v) -> bool:
 # ----------------------------------- lectores -----------------------------------
 
 def consultar_agenda(state, args, today) -> Result:
+    if (args or {}).get("semana"):
+        return _agenda_semana(state, today)
     try:
         day = dt.date.fromisoformat(_date(args, "fecha", today).iso)
     except DateError as e:
@@ -123,6 +125,27 @@ def consultar_agenda(state, args, today) -> Result:
     return Result(" ".join(parts), {"fecha": iso, "bloques": [b.get("title") for b in blocks],
                                     "tareas": [t["title"] for t in tasks], "vencidas": len(overdue),
                                     "evaluaciones": [e.get("name") for _, e in evals]})
+
+
+def _agenda_semana(state, today) -> Result:
+    """Los próximos 7 días, una línea por día con algo."""
+    lines = []
+    for k in range(7):
+        day = today + dt.timedelta(days=k)
+        iso = day.isoformat()
+        items = [f"{b.get('title', 'bloque')} {b.get('start', '?')}-{b.get('end', '?')}"
+                 for b in blocks_for_day(state, weekday_index(day)) if b.get("type") != "libre"]
+        items += [f"evaluación {e.get('name', '?')} de {c.get('name', '?')}" for c in state.get("courses", [])
+                  if isinstance(c, dict) for e in c.get("evals", [])
+                  if isinstance(e, dict) and e.get("date") == iso and e.get("status") != "calificada"]
+        items += [f"tarea: {t['title']}" for t in state.get("tasks", [])
+                  if isinstance(t, dict) and not t.get("done") and t.get("due") == iso]
+        if items:
+            label = spoken_date(iso, today)
+            lines.append(f"- {label[0].upper() + label[1:]}: " + "; ".join(items))
+    if not lines:
+        return Result("No tienes clases, evaluaciones ni tareas en los próximos 7 días.")
+    return Result("Tus próximos 7 días:\n" + "\n".join(lines))
 
 
 def _task_mentions(task: dict, course: dict) -> bool:
@@ -647,7 +670,7 @@ def record_academico(state, args, today) -> Result:
                       f" desde el primero: de {fmt(num(first.get('ppa')), 1)} a {fmt(num(last.get('ppa')), 1)}.",
                       {"ciclos": len(cycles)})
 
-    picked = []
+    picked = [cycles[-1]] if (args or {}).get("_ultimo") else []
     for m in re.finditer(r"\b(\d{4})\s*-\s*([12])\b", q):
         c = next((c for c in cycles if str(c["cycle"]) == f"{m.group(1)}-{m.group(2)}"), None)
         if c and c not in picked:

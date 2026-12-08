@@ -26,8 +26,10 @@ class Pre:
 
 
 class ToolRuntime:
-    def __init__(self, tools: UniGymTools, selector, today=None, reply_mode: str = "template", warn=print):
+    def __init__(self, tools: UniGymTools, selector, today=None, reply_mode: str = "template", warn=print, gate=None, routes: bool = False):
+        self.routes = routes        # True: lo inequívoco va por router.py sin pasar por el LLM
         self.tools, self.selector = tools, selector
+        self.gate = gate            # gate(texto) -> bool: ¿ofrecer herramientas? None = siempre que haya parecido
         self._today = today
         self.reply_mode = reply_mode
         self.warn = warn
@@ -38,17 +40,21 @@ class ToolRuntime:
     # ------------------------------ antes del LLM ------------------------------
     def before(self, text: str) -> Pre:
         out = self.tools.answer(text)
-        if out is None:
-            return Pre()
-        if out.consumed:
+        if out is not None and out.consumed:
             return Pre(outcome=out)
-        return Pre(prefix=out.text)
+        prefix = out.text if out is not None else ""
+        routed = self.tools.direct_route(text) if self.routes else None   # agenda, pendientes, nota necesaria, crear tarea: sin LLM
+        if routed is not None:
+            if prefix:
+                routed.text = f"{prefix} {routed.text}"
+            return Pre(outcome=routed)
+        return Pre(prefix=prefix)
 
     def prepare(self, messages: list[dict], text: str):
         """(mensajes con la guía de herramientas, esquemas) o (mensajes, None) si no hay nada que ofrecer."""
         t0 = time.perf_counter()
         try:
-            specs = self.selector.select(text)
+            specs = self.selector.select(text) if self.gate is None or self.gate(text) else []
         except Exception as e:  # embeddings caídos: se sigue sin herramientas
             if not self._warned:
                 self.warn(f"[herramientas] sin selección este turno: {e}")
@@ -117,7 +123,8 @@ def invents_data(reply: str, heard: str = "") -> bool:
     """Texto del LLM (sin herramienta) que da notas/promedios con números que Dario NO dijo: no viene de UniGym."""
     # el código y la etiqueta "Nota:" de una explicación no son datos de notas
     reply = re.sub(r"```.*?(```|$)|\bnota\s*:", " ", reply or "", flags=re.S | re.I)
-    nums = set(re.findall(r"\d+(?:[.,]\d+)?", reply or "")) - set(re.findall(r"\d+(?:[.,]\d+)?", heard or ""))
+    number = r"(?<![A-Za-z\d.,])\d+(?:[.,]\d+)?"          # el 2 de «EDA2» es parte del nombre, no un dato
+    nums = set(re.findall(number, reply or "")) - set(re.findall(r"\d+(?:[.,]\d+)?", heard or ""))
     return bool(nums) and len(_DATA.findall(reply or "")) >= 2
 
 
@@ -158,7 +165,8 @@ def load_tools(cfg: dict, root, embedder, warn=print) -> ToolRuntime | None:
     if not tcfg.get("enabled", True):
         return None
     from .selector import ToolSelector
-    from .unigym import SPECS
+    from .gate import about_studies
+    from .unigym import ACTIVE_SPECS
     from .unigym.audit import AuditLog
     from .unigym.confirm import ConfirmationGate
     from .unigym.repo import JsonFileRepository
@@ -175,5 +183,7 @@ def load_tools(cfg: dict, root, embedder, warn=print) -> ToolRuntime | None:
     unigym = UniGymTools(repo, audit, gate=gate)
     _connect_semantic_courses(embedder)
     sel = tcfg.get("selector") or {}
-    selector = ToolSelector(SPECS, embedder, top_k=sel.get("top_k", 4), min_score=sel.get("min_score", 0.50))
-    return ToolRuntime(unigym, selector, reply_mode=tcfg.get("reply_mode", "template"), warn=warn)
+    selector = ToolSelector(ACTIVE_SPECS, embedder, top_k=sel.get("top_k", 4), min_score=sel.get("min_score", 0.50))
+    def gate(text: str) -> bool:
+        return unigym.last_course is not None or about_studies(text, unigym.course_names())
+    return ToolRuntime(unigym, selector, reply_mode=tcfg.get("reply_mode", "template"), warn=warn, gate=gate, routes=True)

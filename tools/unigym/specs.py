@@ -139,5 +139,10 @@ SPECS: tuple[ToolSpec, ...] = (
 )
 
 
+# La web es solo de estudios desde dic-2026: estas ya no se ofrecen al LLM
+RETIRED = frozenset({"rutina_gym", "progreso_diario", "registrar_peso", "registrar_diario"})
+ACTIVE_SPECS: tuple[ToolSpec, ...] = tuple(s for s in SPECS if s.name not in RETIRED)
+
+
 def spec_by_name(name: str) -> ToolSpec | None:
     return next((s for s in SPECS if s.name == name), None)

@@ -14,6 +14,7 @@ from dataclasses import dataclass, fields
 from llm import LLMError
 
 from .commands import parse_memory_command
+from .demand import needs_memory
 from .embeddings import EmbedError, Embedder
 from .extract import build_messages, parse_extraction
 from .store import Fact, MemoryStore
@@ -32,6 +33,7 @@ class MemoryConfig:
     episode_chars: int = 600
     summarize_on_exit: bool = True
     min_turns_to_summarize: int = 2
+    on_demand: bool = False           # True: solo busca si la frase habla de Dario (demand.py)
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "MemoryConfig":
@@ -94,7 +96,8 @@ class Memory:
         """Copia de `messages` con el bloque de memoria añadido al prompt de sistema."""
         t0 = time.perf_counter()
         try:
-            block = self._build_block(query)
+            skip = self.cfg.on_demand and not needs_memory(query)
+            block = "" if skip else self._build_block(query)
         except Exception as e:  # la memoria nunca debe tumbar la conversación
             self._warn_once(f"[memoria] error al buscar: {e}")
             block = ""

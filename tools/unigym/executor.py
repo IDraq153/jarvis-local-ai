@@ -259,6 +259,20 @@ class UniGymTools:
                 return self.run("temas_examen", {"curso": r.item["name"], "_heard": text}, heard=text)
         return None
 
+    def course_names(self) -> list[str]:
+        try:
+            return [c.get("name", "") for c in self.repo.read().state.get("courses", []) if isinstance(c, dict)]
+        except UniGymDataError:
+            return []
+
+    def direct_route(self, text: str):
+        """Agenda, pendientes, próximas evaluaciones, nota necesaria y crear tarea (ver router.py)."""
+        from .router import route
+        hit = route(text, [c for c in self.course_names() if _mentions(c, text)], self._today())
+        if hit is None:
+            return None
+        return self.run(hit[0], hit[1], heard=text)
+
     def _direct(self, text: str):
         """Preguntas de notas («¿cómo voy en iot?», «mis notas de redes») se resuelven en Python, sin LLM.
 

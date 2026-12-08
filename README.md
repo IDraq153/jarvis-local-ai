@@ -1,6 +1,6 @@
 # IA local
 
-IA que corre 100 % en mi PC (Ollama) y a la que le pregunto desde mi propia página web (en construcción; hoy por terminal).
+IA que corre 100 % en mi PC (Ollama) y a la que le pregunto desde mi propia página web (en construcción; hoy hay una página de prueba y la terminal).
 Antes fue JARVIS, un asistente por voz: esa versión completa está en la etiqueta `jarvis-v1`.
 
 ## Estructura
@@ -11,6 +11,7 @@ Antes fue JARVIS, un asistente por voz: esa versión completa está en la etique
 | `llm/` | Adaptador de Ollama |
 | `memory/` | Memoria persistente (SQLite + embeddings) |
 | `tools/` | Herramientas de Uni Tracker |
+| `server/` | API local con streaming y conversaciones en SQLite |
 | `docs/` | Notas por fase (fases 0 a 8 son historial de JARVIS) |
 
 ## Uso
@@ -19,8 +20,9 @@ Con Ollama abierto:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
+python servidor.py                      # API en http://127.0.0.1:8765 y Uni Tracker en el 8080
 python chat.py                          # chat por terminal (--debug para tiempos)
-python unigym_serve.py                  # web de Uni Tracker
+python unigym_serve.py                  # solo la web de Uni Tracker
 python -m unittest discover -s tests    # pruebas
 ```
 

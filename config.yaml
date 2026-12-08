@@ -21,7 +21,8 @@ llm:
 chat:
   max_turns: 8          # intercambios que recuerda el LLM en el prompt
 memory:
-  enabled: false         # apagada hasta la Fase 2 (memoria solo bajo demanda); los datos se conservan
+  enabled: true          # hechos viejos borrados el 8-dic-2026 (scripts/memory_clean.py)
+  on_demand: true        # solo se busca cuando la frase habla de ti; no en cada turno
   db_path: data/jarvis_memory.db   # SQLite local; *.db ya está en .gitignore (repo público)
   embedder:
     backend: ollama
@@ -48,5 +49,10 @@ tools:
   selector:
     top_k: 4            # herramientas que se pasan al LLM por turno (bench: 3-8 herramientas ~96 %, 13 ~92 %)
     min_score: 0.50     # bge-m3: la frase de herramienta más baja midió 0.52; la charla normal llega a 0.75, no hay umbral limpio
-  reply_mode: template  # respuesta de Python (exacta). 'llm' (el LLM redacta; la vuelta 2 costó ~0.06 s) aún no está implementado
-  confirm_ttl_s: 60     # tiempo máximo para decir "sí" a una propuesta de escritura
+  reply_mode: llm       # la IA redacta las consultas (si cambia un número, se usa la plantilla); 'template' = literal
+  confirm_ttl_s: 180    # tiempo máximo para decir "sí" a una propuesta de escritura
+server:
+  port: 8765                       # API de la IA local, solo en 127.0.0.1
+  db_path: data/conversations.db   # conversaciones (ignorada por git)
+  chat_options:                    # solo para la charla: más variedad, menos frases repetidas
+    temperature: 0.7
