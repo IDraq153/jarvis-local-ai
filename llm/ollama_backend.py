@@ -79,6 +79,13 @@ class OllamaBackend(LLMBackend):
         except requests.RequestException as e:
             raise LLMError(f"No puedo conectar con Ollama en {self.host}.") from e
 
+    def unload(self) -> None:
+        """Saca el modelo de la memoria de la GPU."""
+        try:
+            requests.post(f"{self.host}/api/generate", json={"model": self.model, "keep_alive": 0}, timeout=10)
+        except requests.RequestException as e:
+            raise LLMError(f"No pude descargar el modelo: {e}") from e
+
     def tokens_per_second(self) -> float | None:
         s = self.last_stats
         if s.get("eval_count") and s.get("eval_duration"):

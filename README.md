@@ -34,3 +34,12 @@ python -m unittest discover -s tests    # pruebas
 - [ ] 3. Página web
 - [ ] 4. Documentos (opcional)
 - [ ] 5. Pulido
+
+## Arrancar
+
+Doble clic en `iniciar.bat` (abre Ollama si hace falta, el servidor y la web, sin dejar ventana). Para apagar: Ajustes > Apagar IA local.
+Prueba sin internet: `docs/ia_fase5.md`.
+
+## Documentos (Fase 4)
+
+Sube PDF, DOCX, TXT o MD con el clip (o arrastrando) y pregunta: las respuestas citan documento y página. Detalle en `docs/ia_fase4.md`.

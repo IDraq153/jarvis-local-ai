@@ -25,6 +25,8 @@ class ConversationStore:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript(_SCHEMA)
+        if "meta" not in {r["name"] for r in self.db.execute("PRAGMA table_info(messages)")}:
+            self.db.execute("ALTER TABLE messages ADD COLUMN meta TEXT")      # citas de las respuestas (Fase 4)
         self._lock = threading.Lock()
 
     def _run(self, sql: str, args=()) -> list:
@@ -40,8 +42,12 @@ class ConversationStore:
         rows = self._run("SELECT id, title, created, updated FROM conversations WHERE id=?", (cid,))
         if not rows:
             return None
-        msgs = self._run("SELECT role, content, ts, kind, tool FROM messages WHERE conversation_id=? ORDER BY id", (cid,))
-        return dict(rows[0], messages=[dict(m) for m in msgs])
+        msgs = []
+        for r in self._run("SELECT role, content, ts, kind, tool, meta FROM messages WHERE conversation_id=? ORDER BY id", (cid,)):
+            msg = dict(r)
+            meta = msg.pop("meta")
+            msgs.append({**msg, **(json.loads(meta) if meta else {})})
+        return dict(rows[0], messages=msgs)
 
     def recent(self, limit: int = 100) -> list[dict]:
         return [dict(r) for r in self._run(
@@ -51,15 +57,21 @@ class ConversationStore:
         rows = self._run("SELECT llm_history FROM conversations WHERE id=?", (cid,))
         return json.loads(rows[0]["llm_history"]) if rows else []
 
-    def save_turn(self, cid: str, user: str, reply: str, history: list[dict], kind: str, tool: str = "") -> None:
+    def save_turn(self, cid: str, user: str, reply: str, history: list[dict], kind: str, tool: str = "",
+                  meta: dict | None = None) -> None:
         now = time.time()
         with self._lock, self.db:
             self.db.executemany(
-                "INSERT INTO messages(conversation_id, role, content, ts, kind, tool) VALUES(?,?,?,?,?,?)",
-                [(cid, "user", user, now, None, None), (cid, "assistant", reply, now, kind, tool or None)])
+                "INSERT INTO messages(conversation_id, role, content, ts, kind, tool, meta) VALUES(?,?,?,?,?,?,?)",
+                [(cid, "user", user, now, None, None, None),
+                 (cid, "assistant", reply, now, kind, tool or None,
+                  json.dumps(meta, ensure_ascii=False) if meta else None)])
             self.db.execute(
                 "UPDATE conversations SET updated=?, llm_history=?, title=CASE WHEN title='' THEN ? ELSE title END WHERE id=?",
                 (now, json.dumps(history, ensure_ascii=False), " ".join(user.split())[:60], cid))
+
+    def title_if_empty(self, cid: str, title: str) -> None:
+        self._run("UPDATE conversations SET title=?, updated=? WHERE id=? AND title=''", (title, time.time(), cid))
 
     def rename(self, cid: str, title: str) -> bool:
         with self._lock, self.db:

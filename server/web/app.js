@@ -11,6 +11,8 @@ let current = null;          // id de la conversación abierta (null = nueva)
 let conversations = [];
 let running = null;          // AbortController mientras la IA responde
 let view = 0;                // cambia al abrir otra conversación: lo que llegue tarde se ignora
+let docs = [];               // documentos de la conversación abierta
+let upload = null;           // subida en curso: {cid, view, name, done, total, controller}
 
 // ------------------------------ utilidades ------------------------------
 const el = (tag, className, text) => {
@@ -43,6 +45,20 @@ async function api(path, method = 'GET', body = undefined) {
   const data = await res.json();
   if (!res.ok) throw new Error(data.error || `error ${res.status}`);
   return data;
+}
+
+// eventos SSE de una respuesta de fetch: llama a handle(nombre, datos)
+async function readEvents(res, handle) {
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += value;
+    const parts = buffer.split('\n\n');
+    buffer = parts.pop();
+    for (const part of parts) handle(part.match(/^event: (.*)$/m)[1], JSON.parse(part.match(/^data: (.*)$/m)[1]));
+  }
 }
 
 // ------------------------------ ajustes ------------------------------
@@ -246,6 +262,8 @@ function leave() {
 function newConversation() {
   leave();
   current = null;
+  docs = [];
+  drawDocs();
   log.replaceChildren();
   setEmpty(true);
   drawList();
@@ -257,15 +275,19 @@ async function openConversation(id) {
   leave();
   const mine = view;
   current = id;
+  docs = [];
+  drawDocs();
   drawList();
   try {
     const conv = await api(`/api/conversations/${id}`);
     if (mine !== view) return;
+    docs = conv.documents || [];
+    drawDocs();
     log.replaceChildren();
     setEmpty(!conv.messages.length);
     for (const m of conv.messages) {
       if (m.role === 'user') addUser(m.content);
-      else { const node = addAssistant(); fill(node, m.content); addTools(node); }
+      else { const node = addAssistant(); fill(node, m.content); addSources(node, m); addTools(node); }
     }
     toBottom();
   } catch (e) {
@@ -279,7 +301,9 @@ function setBusy(controller) {
   sendButton.setAttribute('aria-label', controller ? 'Detener' : 'Enviar');
   updateSend();
 }
-const updateSend = () => { sendButton.disabled = !running && !input.value.trim(); };
+// mientras se procesa un documento no se envía: la pregunta saldría sin él
+const uploadingHere = () => upload && (upload.cid ? upload.cid === current : upload.view === view);
+const updateSend = () => { sendButton.disabled = !running && (!input.value.trim() || uploadingHere()); };
 
 async function send(message) {
   const mine = view;
@@ -302,30 +326,24 @@ async function send(message) {
       headers: { 'Content-Type': 'application/json', 'X-IA': '1' },
       body: JSON.stringify({ message, conversation_id: current, model: settings.model, temperature: settings.temperature }) });
     if (!res.ok) throw new Error((await res.json()).error);
-    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
-    let buffer = '';
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += value;
-      const parts = buffer.split('\n\n');
-      buffer = parts.pop();
-      for (const part of parts) {
-        const name = part.match(/^event: (.*)$/m)[1], data = JSON.parse(part.match(/^data: (.*)$/m)[1]);
-        if (name === 'start' && mine === view) current = data.conversation_id;
-        if (name === 'delta') {
-          if (!text) cat.react('reply');
-          text += data.text;
-          frame = frame || requestAnimationFrame(paint);
-        }
-        if (name === 'done') { finished = true; text = text || data.reply; }
-        if (name === 'error') throw new Error(data.error);
+    let result = null;
+    await readEvents(res, (name, data) => {
+      if (name === 'start' && mine === view) current = data.conversation_id;
+      if (name === 'delta') {
+        if (!text) cat.react('reply');
+        text += data.text;
+        frame = frame || requestAnimationFrame(paint);
       }
-    }
+      // con documentos, la respuesta final trae las citas ya renumeradas
+      if (name === 'done') { finished = true; result = data; text = data.doc_status ? data.reply : text || data.reply; }
+      if (name === 'error') throw new Error(data.error);
+    });
     if (!finished) throw new Error('se cortó la conexión con el servidor');
     cancelAnimationFrame(frame);
     paint();
+    addSources(out, result);
     addTools(out);
+    if (nearBottom()) toBottom();
     cat.react('done');
   } catch (error) {
     cancelAnimationFrame(frame);
@@ -351,7 +369,7 @@ $('form').onsubmit = (e) => {
   e.preventDefault();
   if (running) return stop();
   const message = input.value.trim();
-  if (!message) return;
+  if (!message || uploadingHere()) return;
   input.value = '';
   grow();
   updateSend();
@@ -384,6 +402,140 @@ log.onclick = async (e) => {
     copy.textContent = 'No se pudo';
   }
   setTimeout(() => { copy.textContent = 'Copiar'; }, 1500);
+};
+
+// ------------------------------ documentos ------------------------------
+function addSources(node, data) {
+  if (!data?.doc_status) return;
+  if (data.doc_status === 'unverified') {
+    node.append(el('p', 'unverified', 'Sin cita: no pude comprobar que esto salga de tus documentos.'));
+    return;
+  }
+  if (data.doc_status === 'advice') {
+    node.append(el('p', 'unverified', 'Son sugerencias de la IA: no salen del documento.'));
+    return;
+  }
+  if (!data.sources.length) return;
+  const box = el('div', 'sources');
+  const quote = el('div', 'quote');
+  quote.hidden = true;
+  let open = null;
+  for (const s of data.sources) {
+    const chip = button(`[${s.n}] ${s.document} · ${s.label}`, () => {
+      open?.setAttribute('aria-expanded', 'false');
+      open = open === chip ? null : chip;
+      open?.setAttribute('aria-expanded', 'true');
+      quote.textContent = s.text;
+      quote.hidden = !open;
+    }, 'source');
+    chip.setAttribute('aria-expanded', 'false');
+    box.append(chip);
+  }
+  box.append(quote);
+  node.append(box);
+}
+
+function docChip(name, info, onRemove, label) {
+  const chip = el('div', 'doc');
+  const title = el('span', 'name', name);
+  title.title = name;
+  chip.append(icon('file'), title, el('span', 'info', info), button(icon('x'), onRemove, '', label));
+  return chip;
+}
+
+function drawDocs() {
+  const chips = docs.map((d) => {
+    const info = d.pages ? `${d.pages} pág.${d.empty_pages ? ` (${d.empty_pages} sin texto)` : ''}` : '';
+    const chip = docChip(d.name, info, async () => {
+      if (!chip.dataset.sure) {                                  // primer clic: pedir confirmación
+        chip.dataset.sure = '1';
+        chip.querySelector('.info').textContent = '¿quitar? pulsa ✕ otra vez';
+        return;
+      }
+      try { await api(`/api/conversations/${current}/documents/${d.id}`, 'DELETE'); } catch (e) { return showError(e.message); }
+      docs = docs.filter((other) => other.id !== d.id);
+      drawDocs();
+    }, `Quitar ${d.name}`);
+    return chip;
+  });
+  if (uploadingHere()) {
+    const { name, done, total, controller } = upload;
+    const chip = docChip(name, total ? `Procesando ${done} de ${total}` : 'Leyendo…', () => controller.abort(), 'Cancelar subida');
+    const bar = el('span', 'bar');
+    bar.style.width = total ? `${(100 * done) / total}%` : '4%';
+    chip.append(bar);
+    chips.push(chip);
+  }
+  $('docs').replaceChildren(...chips);
+  $('docs').hidden = !chips.length;
+  document.body.classList.toggle('has-docs', chips.length > 0);
+  updateSend();
+}
+
+async function uploadFiles(files) {
+  if (upload) return showError('espera a que termine la subida en curso');
+  let cid = current;
+  const startView = view;
+  for (const file of files) {
+    const here = () => (cid ? cid === current : startView === view);
+    const controller = new AbortController();
+    upload = { cid, view: startView, name: file.name, done: 0, total: 0, controller };
+    drawDocs();
+    let finished = false;
+    const created = !cid;
+    try {
+      const res = await fetch(`/api/documents${cid ? `?conversation_id=${cid}` : ''}`, { method: 'POST', body: file,
+        signal: controller.signal, headers: { 'Content-Type': 'application/octet-stream', 'X-IA': '1', 'X-Filename': encodeURIComponent(file.name) } });
+      if (!res.ok) throw new Error((await res.json()).error);
+      await readEvents(res, (name, data) => {
+        if (name === 'start') {
+          if (!cid && startView === view) current = data.conversation_id;
+          cid = upload.cid = data.conversation_id;
+        }
+        if (name === 'progress') { Object.assign(upload, { done: data.done, total: data.total }); drawDocs(); }
+        if (name === 'done') { finished = true; if (here()) docs.push(data.document); }
+        if (name === 'error') throw new Error(data.error);
+      });
+      if (!finished) throw new Error('se cortó la conexión con el servidor');
+    } catch (error) {
+      if (!controller.signal.aborted) showError(`${file.name}: ${error.message}`);
+      // si el chat se creó solo para esta subida, el servidor ya lo borró
+      if (created) { if (cid === current) current = null; cid = null; }
+    }
+    upload = null;
+    drawDocs();
+    await refreshList();
+    if (controller.signal.aborted) break;
+  }
+}
+
+$('attach').onclick = () => $('file').click();
+$('file').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; if (files.length) uploadFiles(files); };
+const main = document.querySelector('main');
+const hasFiles = (e) => e.dataTransfer?.types.includes('Files');
+addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); $('drop').hidden = false; } });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').hidden = true; });
+addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();                                            // que el navegador no abra el archivo
+  $('drop').hidden = true;
+  if (main.contains(e.target)) uploadFiles([...e.dataTransfer.files]);
+});
+
+$('shutdown').onclick = async () => {
+  const node = $('shutdown');
+  if (!node.dataset.sure) {                                      // primer clic: pedir confirmación
+    node.dataset.sure = '1';
+    node.textContent = 'Pulsa otra vez para apagar';
+    return;
+  }
+  try {
+    await api('/api/shutdown', 'POST', { confirm: true });
+    node.textContent = 'Apagada. Ya puedes cerrar la pestaña.';
+    node.disabled = true;
+  } catch (e) {
+    node.textContent = `No se pudo apagar: ${e.message}`;
+  }
 };
 
 loadSettings().catch((e) => showError(e.message));

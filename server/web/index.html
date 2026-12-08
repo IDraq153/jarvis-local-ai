@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IA local</title>
-<link rel="icon" href="data:,">
+<link rel="icon" href="/web/michi.ico">
 <link rel="stylesheet" href="/web/style.css">
 <script type="module" src="/web/app.js"></script>
 </head>
@@ -19,6 +19,8 @@
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.4 11-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></symbol>
   <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
 </svg>
 
@@ -43,6 +45,8 @@
     <h1 id="title"></h1>
   </header>
 
+  <div id="docs" aria-label="Documentos de este chat" hidden></div>
+
   <div id="scroll"><div id="log" aria-live="polite"></div></div>
 
   <div id="bottom">
@@ -53,6 +57,8 @@
     <form id="form">
       <textarea id="input" rows="1" placeholder="Escribe un mensaje…" aria-label="Mensaje" autofocus></textarea>
       <div class="form-row">
+        <button id="attach" class="icon" type="button" aria-label="Subir documentos" title="Subir PDF, DOCX, TXT o MD"><svg><use href="#i-clip"/></svg></button>
+        <input id="file" type="file" accept=".pdf,.docx,.txt,.md" multiple hidden>
         <span class="kbd-hint">Enter para enviar · Shift + Enter para otra línea</span>
         <button id="send" class="send" type="submit" aria-label="Enviar" disabled><svg><use href="#i-up"/></svg></button>
       </div>
@@ -65,6 +71,7 @@
     </div>
     <p class="foot">Funciona 100 % en tu PC. La IA puede equivocarse.</p>
   </div>
+  <div id="drop" hidden>Suelta aquí para subir a este chat</div>
 </main>
 
 <dialog id="settings" aria-labelledby="settings-title">
@@ -79,6 +86,7 @@
   <div class="ends"><span>Preciso</span><span>Creativo</span></div>
   <p class="hint">Solo afecta a la charla; las consultas de estudios siguen precisas.</p>
   <label class="switch"><span>Mostrar a Michi</span><input id="show-cat" type="checkbox" role="switch"></label>
+  <button id="shutdown" class="chip" type="button">Apagar IA local</button>
 </dialog>
 </body>
 </html>

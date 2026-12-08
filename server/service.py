@@ -5,10 +5,14 @@ estado de herramientas, para que un «sí» confirme solo lo que se propuso en e
 La Fase 2.5 (MCP) usa `ask` y `run_tool`, que no guardan nada.
 """
 import threading
+import time
 from pathlib import Path
 
-from core.conversation import Conversation
+from core.conversation import EMPTY_REPLY, Conversation
 from core.persona import SYSTEM_PROMPT
+from documents import DocumentError, build_messages, cite
+from llm import LLMError
+from memory.embeddings import EmbedError
 from tools.gate import about_studies
 from tools.runtime import ToolRuntime
 from tools.unigym.confirm import ConfirmationGate
@@ -35,7 +39,9 @@ STOPPED_MARK = "*(detenido)*"
 
 class ChatService:
     def __init__(self, llm, store, memory=None, tools: ToolRuntime | None = None, max_turns: int = 8,
-                 confirm_ttl_s: float = 180, chat_options: dict | None = None, models: list[dict] | None = None):
+                 confirm_ttl_s: float = 180, chat_options: dict | None = None, models: list[dict] | None = None,
+                 documents=None, doc_temperature: float = 0.2):
+        self.documents, self.doc_temperature = documents, doc_temperature
         self.chat_options = chat_options or {}
         # modelos que se pueden elegir en la web; el primero tiene que ser el de config.yaml
         self.default_model = getattr(llm, "model", "")
@@ -100,6 +106,8 @@ class ChatService:
         self.check_options(model, temperature)
         with self.lock:
             self._use_model(model)
+            if self.documents and self.documents.list(cid):
+                return self._chat_documents(cid, text, on_text)
             conv = self._conversation(cid)
             conv.chat_options = dict(self.chat_options)      # la creatividad afecta solo a la charla
             if temperature is not None:
@@ -132,6 +140,55 @@ class ChatService:
             pending = bool(conv.tools and conv.tools.has_pending)
         return {"conversation_id": cid, "reply": reply, "kind": kind, "tool": tool,
                 "pending": pending, "error": error}
+
+    # ------------------------------ documentos (Fase 4) ------------------------------
+    def _chat_documents(self, cid: str, text: str, on_text=None) -> dict:
+        """Chat con documentos: sin herramientas ni memoria, solo los fragmentos. Llamar con el candado tomado."""
+        self._live.pop(cid, None)
+        history = self.store.llm_history(cid)
+        previous = next((m["content"] for m in reversed(history) if m.get("role") == "user"), "")
+        num_ctx = getattr(self.llm, "default_options", {}).get("num_ctx", 8192)
+        result = {"conversation_id": cid, "reply": "", "kind": "error", "tool": "", "pending": False, "error": ""}
+        sent = []
+
+        def keep(reply: str, kind: str, meta: dict | None = None):
+            turn = [{"role": "user", "content": text}, {"role": "assistant", "content": reply}]
+            self.store.save_turn(cid, text, reply, [*history, *turn], kind, meta=meta)
+        try:
+            fragments = self.documents.search(cid, text, previous, full_chars=min(20_000, int(num_ctx * 1.25)))
+            for piece in self.llm.stream(build_messages(text, fragments, history), temperature=self.doc_temperature):
+                sent.append(piece)
+                if on_text:
+                    on_text(piece)
+        except Stopped:
+            keep(f"{''.join(sent).strip()}\n\n{STOPPED_MARK}".strip(), "stopped")
+            raise
+        except (LLMError, EmbedError, DocumentError) as e:
+            return {**result, "error": str(e)}
+        reply, sources, status = cite("".join(sent), fragments)
+        if not reply:
+            reply, status = EMPTY_REPLY, "unverified"
+        meta = {"sources": sources, "doc_status": status}
+        keep(reply, "documents", meta)
+        return {**result, "reply": reply, "kind": "documents", **meta}
+
+    def add_document(self, cid: str, name: str, data: bytes, progress=None) -> dict:
+        start = time.perf_counter()
+        doc = self.documents.add(cid, name, data, progress)
+        print(f"[documentos] {name}: {doc['chars']} caracteres listos en {time.perf_counter() - start:.1f} s", flush=True)
+        self.store.title_if_empty(cid, name[:60])
+        with self.lock:
+            self._live.pop(cid, None)        # una propuesta pendiente de Uni Tracker ya no vale
+        return doc
+
+    def remove_document(self, cid: str, did: str) -> bool:
+        return bool(self.documents) and self.documents.remove(cid, did)
+
+    def conversation(self, cid: str) -> dict | None:
+        conv = self.store.get(cid)
+        if conv is not None:
+            conv["documents"] = self.documents.list(cid) if self.documents else []
+        return conv
 
     def rename(self, cid: str, title) -> str:
         title = " ".join(title.split())[:60] if isinstance(title, str) else ""
@@ -178,4 +235,5 @@ class ChatService:
 
     def health(self) -> dict:
         return {"ok": True, "model": self.default_model, "unitracker_url": self.unitracker_url, "tools": self.base_tools is not None,
+                "documents": self.documents is not None,
                 "memory": self.memory is not None, "unitracker": self.data_info()}

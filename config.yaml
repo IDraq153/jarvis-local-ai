@@ -51,6 +51,14 @@ tools:
     min_score: 0.50     # bge-m3: la frase de herramienta más baja midió 0.52; la charla normal llega a 0.75, no hay umbral limpio
   reply_mode: llm       # la IA redacta las consultas (si cambia un número, se usa la plantilla); 'template' = literal
   confirm_ttl_s: 180    # tiempo máximo para decir "sí" a una propuesta de escritura
+documents:               # subir PDF/DOCX/TXT/MD a un chat y preguntar (embeddings: memory.embedder, en CPU)
+  enabled: true
+  max_mb: 25
+  max_pages: 300
+  max_chars: 600000
+  max_docs: 10           # por chat
+  top_k: 6               # fragmentos que ve el modelo (los documentos cortos van enteros)
+  temperature: 0.2
 server:
   port: 8765                       # API de la IA local, solo en 127.0.0.1
   db_path: data/conversations.db   # conversaciones (ignorada por git)
@@ -58,4 +66,3 @@ server:
     temperature: 0.7
   models:                          # los que se pueden elegir en Ajustes de la web
     - {name: qwen3.5:4b, label: "qwen3.5:4b (rápido)", options: {num_ctx: 16384}}
-    - {name: qwen3:8b, label: "qwen3:8b (mejor con tareas)", options: {num_ctx: 8192}}

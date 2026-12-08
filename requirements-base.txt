@@ -3,3 +3,4 @@ numpy
 pyyaml
 requests
 psutil
+pypdfium2    # leer PDF (Fase 4)
